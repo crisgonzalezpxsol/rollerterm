@@ -4,7 +4,7 @@ La versión de rollerterm hecha con Tauri (Rust + el navegador del sistema) en v
 
 Corre **la misma interfaz** de `src/renderer/`, sin cambios. `frontend/tauri-api.ts` reemplaza al preload: implementa `window.rollerterm` sobre comandos de Rust (`src-tauri/src/`).
 
-**Portado:** todo `src/main/` de Electron.
+**Portado:** todo lo que hacía la primera versión, en Electron (ya borrada del repo).
 - Terminales, pestañas, sectores y sesión.
 - Configuración, notas y recordatorios.
 - Agenda y correo, vía conectores de claude.ai.
@@ -21,7 +21,7 @@ Corre **la misma interfaz** de `src/renderer/`, sin cambios. `frontend/tauri-api
 
 **Diferencias en macOS:** el menú nativo es el mismo de Electron (`menu.rs`); la carpeta de cada pestaña sale de `lsof`; el clic en una notificación trae la app al frente pero no abre el link del aviso.
 
-**Datos:** se guardan en `~/.config/rollerterm-tauri` (en macOS, `~/Library/Application Support/rollerterm-tauri`), aparte de Electron, así las dos versiones conviven. La primera vez se copian de la carpeta de Electron (`rollerterm`, al lado) la sesión, la configuración, las notas, el correo, los recordatorios y la carpeta del asistente (memoria, diario y conversaciones).
+**Datos:** se guardan en `~/.config/rollerterm-tauri` (en macOS, `~/Library/Application Support/rollerterm-tauri`). La primera vez se copian de la carpeta de la vieja versión Electron (`rollerterm`, al lado) la sesión, la configuración, las notas, el correo, los recordatorios y la carpeta del asistente (memoria, diario y conversaciones).
 
 | Pieza | Electron | Tauri |
 |---|---|---|
@@ -63,17 +63,16 @@ La primera compilación tarda unos minutos; después es incremental. El binario 
 npm run install-app
 ```
 
-- **Linux:** la agrega al menú de aplicaciones como «rollerterm (Tauri)», al lado de la versión Electron (no la reemplaza). Queda en `~/.local/opt/rollerterm-tauri` (`install-linux.sh`).
-- **macOS:** arma «rollerterm Tauri.app», la firma ad-hoc y la copia a `/Applications`, al lado de `rollerterm.app` (`install-macos.sh`).
+- **Linux:** la agrega al menú de aplicaciones como «rollerterm (Tauri)». Queda en `~/.local/opt/rollerterm-tauri` (`install-linux.sh`).
+- **macOS:** arma «rollerterm Tauri.app», la firma ad-hoc y la copia a `/Applications` (`install-macos.sh`).
 
 Para actualizarla después de un cambio, se corre lo mismo; en Linux se puede reinstalar con la app abierta y el cambio se ve al reabrirla.
 
 ## Medir
 
 ```sh
-ls -lh app/src-tauri/target/release/rollerterm-tauri   # tamaño (contra los 311 MB de out/linux-unpacked)
+ls -lh app/src-tauri/target/release/rollerterm-tauri   # tamaño (Electron pesaba 311 MB)
 sh app/measure.sh rollerterm-tauri                     # RAM de esta versión y de los procesos de WebKit
-sh app/measure.sh rollerterm                           # RAM de la versión Electron, misma vara
 ```
 
 `measure.sh` suma la PSS del proceso y de sus hijos, sin contar las shells de las pestañas. Electron no deja leer la PSS de sus procesos sandboxeados, así que para esos usa RSS y lo marca. Eso infla un poco el total de Electron.

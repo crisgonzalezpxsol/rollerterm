@@ -1,7 +1,6 @@
 #!/bin/sh
-# Instala la versión Tauri en /Applications como «rollerterm Tauri.app», al lado de la
-# versión Electron (rollerterm.app, no la toca). Arma el .app a mano: binario, ícono e
-# Info.plist, con la misma firma ad-hoc que usa `npm run electron:install`.
+# Instala la versión Tauri en /Applications como «rollerterm Tauri.app». Arma el .app a mano:
+# binario, ícono e Info.plist, con firma ad-hoc.
 # Se corre desde la raíz del repo: npm run install-app
 set -e
 BIN="app/src-tauri/target/release/rollerterm-tauri"

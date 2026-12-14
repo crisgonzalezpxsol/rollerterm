@@ -63,7 +63,7 @@ funciona igual.
 ```bash
 git clone https://github.com/crisgonzalezpxsol/rollerterm.git
 cd rollerterm
-npm install    # instala dependencias y compila la parte nativa de la terminal
+npm install    # instala las dependencias de la interfaz
 npm start      # compila y abre la app (la primera vez Rust tarda unos minutos)
 ```
 
@@ -84,9 +84,8 @@ Linux). Después de cambiar el código, volvé a correr `npm run install-app`. U
 datos que `npm start`, así que pestañas, notas y configuración se comparten.
 
 La app está hecha con [Tauri](https://tauri.app) (Rust + el navegador del sistema): pesa ~11 MB y
-usa cerca de la mitad de memoria que la versión Electron. Detalles en [`app/README.md`](app/README.md).
-La versión Electron sigue en el repo mientras tanto: `npm run electron:dev` la abre y
-`npm run electron:install` (o `electron:install-linux`) la instala, con sus datos aparte.
+usa cerca de la mitad de memoria que la primera versión, hecha con Electron. Detalles en
+[`app/README.md`](app/README.md).
 
 ## Uso
 
@@ -274,29 +273,19 @@ el cartel, la app reintenta una vez sola: los conectores de claude.ai a veces tr
 | No llegan notificaciones | Configuración del Sistema → Notificaciones → rollerterm → permitir. Revisá también que no esté activo "No molestar". |
 | Tickets: **MCP de tickets no configurado** | Configurá el servidor de tickets de pxsol-agencias en Claude Code o elegilo en Configuración → Tickets. |
 | Indicador **Prod ?** | Pasá el mouse para ver el motivo. Casi siempre es el CLI: instalalo (`npm i -g @railway/cli`) o renová la sesión con `railway login`. |
-| En la barra de menú dice "Electron" en vez de "rollerterm" | Corré `npm run postinstall` (renombra el Electron que trae npm) y reabrí la app. |
-| **`posix_spawnp failed`** al abrir una pestaña | npm instala el `spawn-helper` de node-pty sin permiso de ejecución. Corré `npm run postinstall`. |
-| La terminal falla después de actualizar Electron | Hay que recompilar node-pty: `npm run postinstall`. |
 
 ## Arquitectura
 
-Electron + [xterm.js](https://xtermjs.org) + [node-pty](https://github.com/microsoft/node-pty)
-(la misma base que la terminal integrada de VS Code), todo en TypeScript y empaquetado con esbuild.
+[Tauri](https://tauri.app) (Rust + el navegador del sistema) con [xterm.js](https://xtermjs.org)
+para la terminal. La interfaz está en TypeScript y se empaqueta con esbuild.
 
 ```
-src/main/       proceso principal: ventana, menú/atajos, una shell (pty) por pestaña, sesión,
-                agenda y correo vía Claude Code (claude-runner.ts, calendar.ts, mail.ts),
-                producción vía Railway CLI (railway.ts), tickets vía su MCP (tickets.ts,
-                mcp-client.ts), notas (notes.ts), asistente (assistant.ts, bridge.ts,
-                reminders.ts), configuración (settings.ts)
-src/mcp/        servidor MCP de rollerterm que usa el asistente (notas, recordatorios, aprobaciones)
-src/preload/    puente aislado: expone window.rollerterm a la ventana (sin Node en el renderer)
+app/src-tauri/  el proceso nativo, en Rust: ventana, menú, una shell (pty) por pestaña, sesión,
+                agenda y correo vía Claude Code, Railway, tickets, notas, asistente y su servidor
+                MCP (el mismo binario con --mcp). Detalle en app/README.md
+app/frontend/   tauri-api.ts implementa window.rollerterm sobre los comandos de Rust
 src/renderer/   la ventana: agenda, correo, tickets, notas, pomodoro, barra de pestañas y una terminal
                 xterm por pestaña
 src/shared/     tipos compartidos (Session, CalendarState, MailState, MenuCommand, RollertermApi)
-assets/         logo.svg (fuente) e icon.png (ícono del Dock)
+assets/         logo.svg (fuente), icon.png e icon.icns (ícono de la app)
 ```
-
-Si cambiás `assets/logo.svg`, regenerá el PNG con `npm run icon` (y el `.icns` con `iconutil`).
-`scripts/brand-electron.sh` corre en el `postinstall`: le pone a la copia de Electron de
-`node_modules` el nombre, el identificador (`com.pxsol.rollerterm`) y el ícono de la app.

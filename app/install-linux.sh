@@ -1,6 +1,6 @@
 #!/bin/sh
 # Instala la versión Tauri en ~/.local y la agrega al menú de aplicaciones como
-# «rollerterm (Tauri)», al lado de la versión Electron (no la reemplaza).
+# «rollerterm (Tauri)».
 # Se corre desde la raíz del repo: npm run install-app
 set -e
 BIN="app/src-tauri/target/release/rollerterm-tauri"

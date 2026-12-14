@@ -21,8 +21,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
-      # Sin scripts: el postinstall recompila node-pty para Electron, que acá no hace falta.
-      - run: npm ci --ignore-scripts
+      - run: npm ci
       - run: npx tsc --noEmit -p app
       - run: npm run build
       - name: El binario arranca (modo servidor MCP, sin ventana)
@@ -55,6 +54,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
-      - run: npm ci --ignore-scripts
+      - run: npm ci
       - run: npx tsc --noEmit -p app
       - run: npm run build
