@@ -43,7 +43,11 @@ export type MenuCommand =
   | "toggle-terminal-max"
   | "export-config"
   | "import-config"
+  | `toggle-panel:${PanelKey}`
   | `goto-tab:${number}`;
+
+/** Paneles de arriba que se pueden ocultar (menú Ventana). */
+export type PanelKey = "agenda" | "tickets" | "mail";
 
 /** API que el preload expone a la ventana como `window.rollerterm`. */
 export interface RollertermApi {
@@ -235,6 +239,8 @@ export interface Settings {
   speak: boolean;
   assistant: AssistantSettings;
   terminal: TerminalSettings;
+  /** Qué paneles de arriba se ven. */
+  panels: Record<PanelKey, boolean>;
 }
 
 /** Carpetas para abrir pestañas nuevas. */

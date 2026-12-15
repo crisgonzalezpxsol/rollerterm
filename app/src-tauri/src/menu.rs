@@ -3,8 +3,24 @@
 // el comando como evento "menu". En Linux no hay barra de menú: los atajos los escucha
 // la ventana (tauri-api.ts).
 
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu, SubmenuBuilder};
+use serde_json::Value;
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager};
+
+/// Paneles de arriba que se pueden ocultar desde el menú Ventana: (clave en settings.panels, texto).
+const PANELS: [(&str, &str); 3] = [("agenda", "Agenda"), ("tickets", "Tickets"), ("mail", "Correo")];
+
+/// Las casillas de los paneles, para tenerlas al día con la configuración.
+struct PanelChecks(Vec<(&'static str, CheckMenuItem<tauri::Wry>)>);
+
+/// La ventana avisa qué paneles se ven (al arrancar, al cambiarlos, al importar la configuración).
+#[tauri::command]
+pub fn menu_panels(app: AppHandle, panels: Value) {
+    let Some(checks) = app.try_state::<PanelChecks>() else { return }; // sin menú nativo (Linux)
+    for (key, check) in &checks.0 {
+        let _ = check.set_checked(panels.get(*key).and_then(Value::as_bool).unwrap_or(true));
+    }
+}
 
 /// Prefijo de las opciones propias, para no confundirlas con las del sistema.
 const PREFIX: &str = "rt:";
@@ -65,7 +81,18 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .select_all()
         .build()?;
     let view = SubmenuBuilder::new(app, "Ver").fullscreen().build()?;
-    let window = SubmenuBuilder::new(app, "Ventana").minimize().maximize().separator().close_window().build()?;
+    let panels = app.state::<crate::store::Store>().settings()["panels"].clone();
+    let mut checks = Vec::new();
+    for (key, label) in PANELS {
+        let on = panels.get(key).and_then(Value::as_bool).unwrap_or(true);
+        checks.push((key, CheckMenuItem::with_id(app, format!("{PREFIX}toggle-panel:{key}"), label, true, on, None::<&str>)?));
+    }
+    let mut window = SubmenuBuilder::new(app, "Ventana").minimize().maximize().separator();
+    for (_, check) in &checks {
+        window = window.item(check);
+    }
+    let window = window.separator().close_window().build()?;
+    app.manage(PanelChecks(checks));
 
     let menu = Menu::with_items(
         app,
