@@ -78,7 +78,7 @@ impl CalendarSync {
     }
 
     async fn sync(&self) {
-        if self.current().syncing {
+        if self.current().syncing || !crate::store::panel_visible(&self.app, "agenda") {
             return;
         }
         self.update(|s| s.syncing = true);

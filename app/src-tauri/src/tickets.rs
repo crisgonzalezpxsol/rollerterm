@@ -97,7 +97,7 @@ impl TicketsMonitor {
     }
 
     async fn check(&self) {
-        if self.current().checking {
+        if self.current().checking || !crate::store::panel_visible(&self.app, "tickets") {
             return;
         }
         let cfg = (self.settings)();

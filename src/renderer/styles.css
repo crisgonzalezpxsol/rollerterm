@@ -447,6 +447,33 @@ body.hide-mail #left { border-right: 0; }
 body.hide-agenda.hide-tickets.hide-mail #top, body.hide-agenda.hide-tickets.hide-mail #splitter,
 body.hide-agenda.hide-tickets.hide-mail #toggle-max { display: none; }
 
+/* Paneles plegados: solo la cabecera; siguen sincronizando. Si una columna queda toda plegada,
+   pasa a ser una franja a lo ancho y la otra usa el alto; todo plegado, la terminal usa el resto. */
+.panel-fold {
+  width: 18px;
+  height: 20px;
+  margin: 0 -4px 0 -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.panel-fold:hover { background: #ffffff1a; color: var(--text); }
+.panel-head h2 { cursor: pointer; user-select: none; }
+.panel.folded { flex: 0 0 auto !important; padding-top: 6px; padding-bottom: 6px; }
+.panel.folded > :not(.panel-head) { display: none !important; }
+.panel.folded .panel-actions > :not(.panel-refresh) { display: none; }
+#top.left-folded, #top.mail-folded { flex-direction: column; }
+#top.left-folded #left { flex: 0 0 auto; border-right: 0; border-bottom: 1px solid var(--line); }
+#top.mail-folded:not(.left-folded) #left { border-right: 0; border-bottom: 1px solid var(--line); }
+#top.mail-folded #mail { flex: 0 0 auto; }
+#top.all-folded { flex: 0 0 auto !important; }
+#top.all-folded #left { border-bottom: 1px solid var(--line); }
+body.hide-mail #top.all-folded #left { border-bottom: 0; }
+body:has(#top.all-folded) #splitter { pointer-events: none; }
+
 .panel-head { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
 .panel-status { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

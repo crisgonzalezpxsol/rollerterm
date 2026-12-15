@@ -114,12 +114,21 @@ fn mail_lists(mail: State<'_, Arc<MailSync>>, vip: Vec<String>, blocked: Vec<Str
 fn settings_set(app: tauri::AppHandle, patch: Map<String, Value>) -> Result<Value, String> {
     let railway = patch.contains_key("railway");
     let tickets = patch.contains_key("tickets");
+    let before = app.state::<Store>().settings()["panels"].clone();
     let next = app.state::<Store>().update_settings(patch)?;
+    // Un panel que vuelve a verse sincroniza enseguida: mientras estuvo oculto no se actualizó.
+    let shown = |key: &str| before[key] == false && next["panels"][key] != false;
+    if shown("agenda") {
+        app.state::<Arc<CalendarSync>>().spawn_sync();
+    }
+    if shown("mail") {
+        app.state::<Arc<MailSync>>().spawn_sync();
+    }
     // Cambiar qué se vigila se refleja en el indicador sin esperar al próximo ciclo.
     if railway {
         app.state::<Arc<RailwayMonitor>>().spawn_check();
     }
-    if tickets {
+    if tickets || shown("tickets") {
         app.state::<Arc<TicketsMonitor>>().spawn_check();
     }
     Ok(next)

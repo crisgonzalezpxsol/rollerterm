@@ -144,6 +144,13 @@ impl Store {
     }
 }
 
+/// Si el panel de arriba se ve (menú Ventana). Oculto, no sincroniza: no gasta consultas a Claude
+/// ni al MCP. Plegado sí sigue trabajando.
+pub fn panel_visible(app: &tauri::AppHandle, key: &str) -> bool {
+    use tauri::Manager;
+    app.state::<Store>().settings()["panels"][key] != false
+}
+
 fn defaults() -> Value {
     json!({
         "browser": { "appPath": null, "profile": null },
