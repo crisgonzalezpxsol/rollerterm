@@ -43,6 +43,9 @@ export type MenuCommand =
   | "toggle-terminal-max"
   | "export-config"
   | "import-config"
+  | "font-bigger"
+  | "font-smaller"
+  | "font-reset"
   | `toggle-panel:${PanelKey}`
   | `goto-tab:${number}`;
 
@@ -249,6 +252,8 @@ export interface TerminalSettings {
   paths: string[];
   /** Últimas carpetas elegidas, la más nueva primero. */
   recent: string[];
+  /** Tamaño del texto de la terminal, en px. */
+  fontSize: number;
 }
 
 export interface BrowserInfo {

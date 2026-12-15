@@ -31,7 +31,7 @@ export function mountPathPicker(
   let items: { path: string | null; el: HTMLLIElement }[] = [];
   let selected = 0;
 
-  const terminal = (): TerminalSettings => hooks.settings()?.terminal ?? { paths: [], recent: [] };
+  const terminal = (): TerminalSettings => hooks.settings()?.terminal ?? { paths: [], recent: [], fontSize: 13 };
 
   async function save(next: TerminalSettings) {
     hooks.onChange(await api.setSettings({ terminal: next }));

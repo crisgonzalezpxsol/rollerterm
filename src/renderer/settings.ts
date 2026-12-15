@@ -1,9 +1,10 @@
 // Ventana de configuración (⚙ en la barra de título o ⌘,). Cada cambio se guarda al instante.
 import type { BrowserInfo, PomodoroSound, RailwayProject, RollertermApi, Settings } from "../shared/types";
+import { FONT_KEYS } from "./keys";
 import { bell, tick } from "./sound";
 import { preview, spanishVoices, voiceQuality } from "./speech";
 
-export type SettingsSection = "railway" | "tickets" | "assistant";
+export type SettingsSection = "railway" | "tickets" | "assistant" | "terminal";
 
 export interface SettingsPanel {
   /** Con `section`, abre directo en esa sección y la resalta. */
@@ -35,6 +36,14 @@ export function mountSettings(
       <div class="settings-actions">
         <button class="browser-test">Probar</button>
         <span class="settings-saved" hidden>Guardado</span>
+      </div>
+    </section>
+    <section data-section="terminal">
+      <h3>Terminal</h3>
+      <p class="settings-help">También desde el teclado: ${FONT_KEYS} (agrandar, achicar, normal).</p>
+      <label>Tamaño del texto <input type="range" class="term-font" min="9" max="24" step="1" /> <span class="term-font-value"></span></label>
+      <div class="settings-actions">
+        <button class="term-font-reset">Restablecer (13 px)</button>
       </div>
     </section>
     <section>
@@ -107,6 +116,8 @@ export function mountSettings(
   const asVoice = $<HTMLSelectElement>(".as-voice-select");
   const asRate = $<HTMLInputElement>(".as-rate");
   const asRateValue = $<HTMLSpanElement>(".as-rate-value");
+  const termFont = $<HTMLInputElement>(".term-font");
+  const termFontValue = $<HTMLSpanElement>(".term-font-value");
   const tkEnabled = $<HTMLInputElement>(".tk-enabled");
   const tkServer = $<HTMLSelectElement>(".tk-server");
   /** false hasta la primera respuesta: lista vacía no significa "no hay proyectos" todavía. */
@@ -138,6 +149,9 @@ export function mountSettings(
     profileRow.hidden = profiles.length === 0;
     profileSel.replaceChildren(option("", "El último que usaste"), ...profiles.map((p) => option(p.dir, p.label)));
     profileSel.value = profiles.some((p) => p.dir === profile) ? (profile as string) : "";
+
+    termFont.value = String(settings.terminal.fontSize);
+    termFontValue.textContent = `${settings.terminal.fontSize} px`;
 
     tickingBox.checked = settings.pomodoro.ticking;
     bellBox.checked = settings.pomodoro.bell;
@@ -212,6 +226,15 @@ export function mountSettings(
     void save({ browser: { appPath: settings!.browser.appPath, profile: profileSel.value || null } });
   });
   $<HTMLButtonElement>(".browser-test").addEventListener("click", () => api.testBrowser());
+
+  // Mientras se arrastra se ve el cambio en vivo; se guarda al soltar.
+  const setFont = (size: number) => void save({ terminal: { ...settings!.terminal, fontSize: size } });
+  termFont.addEventListener("input", () => {
+    termFontValue.textContent = `${termFont.value} px`;
+    hooks.onChange({ ...settings!, terminal: { ...settings!.terminal, fontSize: Number(termFont.value) } });
+  });
+  termFont.addEventListener("change", () => setFont(Number(termFont.value)));
+  $<HTMLButtonElement>(".term-font-reset").addEventListener("click", () => setFont(13));
 
   const pomodoro = (): PomodoroSound => ({
     ticking: tickingBox.checked,
