@@ -200,6 +200,16 @@ const SHIFT_KEYS: Record<string, MenuCommand> = {
   KeyN: "toggle-notes",
   KeyK: "toggle-assistant",
   KeyM: "toggle-mute",
+  Equal: "font-bigger", // Ctrl++ en teclados donde el + lleva Shift
+};
+/** Tamaño del texto, como en las terminales de Linux: Ctrl+= / Ctrl+- / Ctrl+0. */
+const FONT_KEYS: Record<string, MenuCommand> = {
+  Equal: "font-bigger",
+  NumpadAdd: "font-bigger",
+  Minus: "font-smaller",
+  NumpadSubtract: "font-smaller",
+  Digit0: "font-reset",
+  Numpad0: "font-reset",
 };
 
 window.addEventListener(
@@ -209,6 +219,7 @@ window.addEventListener(
     let cmd: MenuCommand | undefined;
     if (e.shiftKey) cmd = SHIFT_KEYS[e.code];
     else if (e.code === "Comma") cmd = "open-settings";
+    else if (FONT_KEYS[e.code]) cmd = FONT_KEYS[e.code];
     else if (/^Digit[1-9]$/.test(e.code)) cmd = `goto-tab:${Number(e.code.slice(5)) - 1}`;
     if (!cmd) return;
     e.preventDefault();

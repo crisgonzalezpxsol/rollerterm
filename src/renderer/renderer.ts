@@ -63,7 +63,27 @@ function applySettings(s: Settings) {
   muteBtn.textContent = s.muted ? "🔕" : "🔔";
   muteBtn.classList.toggle("on", s.muted);
   applyPanels(s.panels);
+  applyFontSize(s.terminal.fontSize);
   muteBtn.title = s.muted ? "Silenciado: sin sonidos ni avisos. Clic para activar (⌘⇧M)" : "Silenciar sonidos y avisos (⌘⇧M)";
+}
+const DEFAULT_FONT_SIZE = 13;
+const fontSize = () => settings?.terminal.fontSize ?? DEFAULT_FONT_SIZE;
+/** Cambia el tamaño del texto en todas las pestañas y reajusta filas y columnas. */
+function applyFontSize(size: number) {
+  for (const tab of tabs) {
+    if (tab.term.options.fontSize === size) continue;
+    tab.term.options.fontSize = size;
+    if (tab === active) tab.fit.fit();
+  }
+}
+const FONT_MIN = 9;
+const FONT_MAX = 24;
+/** ⌘+ / ⌘− / ⌘0: cambia y guarda el tamaño (el mismo de Configuración → Terminal). */
+async function changeFontSize(delta: number | null) {
+  if (!settings) return;
+  const next = delta === null ? DEFAULT_FONT_SIZE : Math.min(FONT_MAX, Math.max(FONT_MIN, fontSize() + delta));
+  if (next === settings.terminal.fontSize) return;
+  applySettings(await api.setSettings({ terminal: { ...settings.terminal, fontSize: next } }));
 }
 // Paneles de arriba que se ven (menú Ventana). Ocultarlos no corta la sincronización.
 const PANEL_KEYS: PanelKey[] = ["agenda", "tickets", "mail"];
@@ -150,7 +170,7 @@ function createTab(opts: { id?: string; name?: string; cwd?: string; sectorId?: 
 
   const term = new Terminal({
     fontFamily: 'Menlo, "SF Mono", Monaco, monospace',
-    fontSize: 13,
+    fontSize: fontSize(),
     cursorBlink: true,
     scrollback: 10000,
     macOptionIsMeta: true,
@@ -763,6 +783,9 @@ api.onMenu((cmd: MenuCommand) => {
   else if (cmd === "open-settings") void settingsPanel.open();
   else if (cmd === "export-config") void exportConfig();
   else if (cmd === "import-config") void importConfig();
+  else if (cmd === "font-bigger") void changeFontSize(1);
+  else if (cmd === "font-smaller") void changeFontSize(-1);
+  else if (cmd === "font-reset") void changeFontSize(null);
   else if (cmd === "prev-tab" && order.length) activate(order[(idx - 1 + order.length) % order.length]);
   else if (cmd.startsWith("goto-tab:")) {
     const n = Number(cmd.split(":")[1]);

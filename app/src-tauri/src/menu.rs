@@ -80,7 +80,13 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .paste()
         .select_all()
         .build()?;
-    let view = SubmenuBuilder::new(app, "Ver").fullscreen().build()?;
+    let view = SubmenuBuilder::new(app, "Ver")
+        .item(&item(app, "font-bigger", "Agrandar el texto", Some("CmdOrCtrl+="))?)
+        .item(&item(app, "font-smaller", "Achicar el texto", Some("CmdOrCtrl+-"))?)
+        .item(&item(app, "font-reset", "Tamaño de texto normal", Some("CmdOrCtrl+0"))?)
+        .separator()
+        .fullscreen()
+        .build()?;
     let panels = app.state::<crate::store::Store>().settings()["panels"].clone();
     let mut checks = Vec::new();
     for (key, label) in PANELS {
