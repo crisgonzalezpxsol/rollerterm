@@ -153,7 +153,8 @@ fn defaults() -> Value {
         "muted": false,
         "speak": false,
         "assistant": { "model": "sonnet", "voice": null, "rate": 1.05 },
-        "terminal": { "paths": [], "recent": [] }
+        "terminal": { "paths": [], "recent": [] },
+        "panels": { "agenda": true, "tickets": true, "mail": true }
     })
 }
 

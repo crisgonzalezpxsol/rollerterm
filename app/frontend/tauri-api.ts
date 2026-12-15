@@ -27,6 +27,12 @@ window.addEventListener("unhandledrejection", (e) => report(`promesa rechazada: 
 
 const noop = () => {};
 
+/** Las casillas de paneles del menú nativo siguen a la configuración (no-op sin menú). */
+function syncPanelChecks<T extends { panels?: unknown }>(s: T): T {
+  void invoke("menu_panels", { panels: s.panels ?? {} }).catch(noopErr);
+  return s;
+}
+
 let dataCb: (id: string, data: string) => void = noop;
 let exitCb: (id: string, code: number) => void = noop;
 let menuCb: (cmd: MenuCommand) => void = noop;
@@ -51,8 +57,9 @@ const api: RollertermApi = {
   // ---------- sesión y configuración ----------
   loadSession: () => invoke("session_load"),
   saveSession: (session) => invoke("session_save", { session }),
-  getSettings: () => invoke("settings_get"),
-  setSettings: (patch) => invoke("settings_set", { patch }),
+  // Cada configuración que llega a la ventana pone al día las casillas del menú Ventana.
+  getSettings: () => invoke("settings_get").then(syncPanelChecks),
+  setSettings: (patch) => invoke("settings_set", { patch }).then(syncPanelChecks),
   listBrowsers: () => invoke("list_browsers"),
   testBrowser: () => void invoke("open_url", { url: "https://calendar.google.com" }),
   exportConfig: (ui) => invoke("config_export", { ui }),

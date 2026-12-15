@@ -440,6 +440,12 @@ body.resizing-dock { cursor: col-resize; user-select: none; }
 #left > .panel { min-height: 0; }
 #left > .panel + .panel { border-top: 1px solid var(--line); }
 #left > .panel[hidden] { display: none; }
+/* Paneles ocultos desde el menú Ventana. Sin ninguno, la terminal ocupa todo el alto. */
+body.hide-agenda #agenda, body.hide-tickets #tickets, body.hide-mail #mail { display: none; }
+body.hide-agenda.hide-tickets #left { display: none; }
+body.hide-mail #left { border-right: 0; }
+body.hide-agenda.hide-tickets.hide-mail #top, body.hide-agenda.hide-tickets.hide-mail #splitter,
+body.hide-agenda.hide-tickets.hide-mail #toggle-max { display: none; }
 
 .panel-head { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }

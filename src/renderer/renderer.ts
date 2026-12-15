@@ -3,7 +3,7 @@ import "./styles.css";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
-import type { MenuCommand, Session, RollertermApi, Settings, TabSector, TabStatus, Ticket } from "../shared/types";
+import type { MenuCommand, PanelKey, Session, RollertermApi, Settings, TabSector, TabStatus, Ticket } from "../shared/types";
 import { mountAgenda } from "./agenda";
 import { mountAssistant } from "./assistant";
 import { showContextMenu, type MenuItem } from "./context-menu";
@@ -62,7 +62,19 @@ function applySettings(s: Settings) {
   setVoicePrefs(s.assistant.voice, s.assistant.rate);
   muteBtn.textContent = s.muted ? "🔕" : "🔔";
   muteBtn.classList.toggle("on", s.muted);
+  applyPanels(s.panels);
   muteBtn.title = s.muted ? "Silenciado: sin sonidos ni avisos. Clic para activar (⌘⇧M)" : "Silenciar sonidos y avisos (⌘⇧M)";
+}
+// Paneles de arriba que se ven (menú Ventana). Ocultarlos no corta la sincronización.
+const PANEL_KEYS: PanelKey[] = ["agenda", "tickets", "mail"];
+function applyPanels(panels: Settings["panels"] | undefined) {
+  for (const k of PANEL_KEYS) document.body.classList.toggle(`hide-${k}`, panels?.[k] === false);
+}
+async function togglePanel(key: PanelKey) {
+  if (!settings) return;
+  const panels = { ...settings.panels };
+  panels[key] = !panels[key];
+  applySettings(await api.setSettings({ panels }));
 }
 api.getSettings().then(applySettings);
 async function toggleMute() {
@@ -142,6 +154,9 @@ function createTab(opts: { id?: string; name?: string; cwd?: string; sectorId?: 
     cursorBlink: true,
     scrollback: 10000,
     macOptionIsMeta: true,
+    // Links OSC 8 (los que imprime Claude Code, por ejemplo). Sin esto xterm pide confirmación y
+    // abre con window.open() vacío, que en la app no hace nada. open_url sólo acepta http(s).
+    linkHandler: { activate: (_e, uri) => window.open(uri), allowNonHttpProtocols: false },
     theme: {
       background: "#13112b",
       foreground: "#e0def4",
@@ -739,6 +754,7 @@ api.onMenu((cmd: MenuCommand) => {
   else if (cmd === "toggle-assistant") assistantPanel.toggle();
   else if (cmd === "toggle-mute") void toggleMute();
   else if (cmd === "toggle-terminal-max") toggleMax();
+  else if (cmd.startsWith("toggle-panel:")) void togglePanel(cmd.slice("toggle-panel:".length) as PanelKey);
   else if (cmd === "close-tab" && active) closeTab(active);
   else if (cmd === "rename-tab" && active) startRename(active);
   else if (cmd === "next-tab" && order.length) activate(order[(idx + 1) % order.length]);

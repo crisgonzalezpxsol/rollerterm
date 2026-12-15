@@ -350,6 +350,7 @@ fn main() {
             store::session_save,
             store::settings_get,
             settings_set,
+            menu::menu_panels,
             list_browsers,
             tickets_get,
             tickets_refresh,
