@@ -223,7 +223,7 @@ impl MailSync {
     }
 
     async fn sync(&self) {
-        if self.current().syncing {
+        if self.current().syncing || !crate::store::panel_visible(&self.app, "mail") {
             return;
         }
         self.last_attempt.store(now_ms(), Ordering::Relaxed);
@@ -308,7 +308,7 @@ impl MailSync {
     /// Resume lo que mandaron las direcciones importantes. El automático mira desde el resumen
     /// anterior; el manual, siempre las últimas 24 h.
     async fn summarize(&self, manual: bool) {
-        if self.current().summarizing {
+        if self.current().summarizing || !crate::store::panel_visible(&self.app, "mail") {
             return;
         }
         let (vip, last) = {

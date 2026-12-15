@@ -89,6 +89,47 @@ async function changeFontSize(delta: number | null) {
 const PANEL_KEYS: PanelKey[] = ["agenda", "tickets", "mail"];
 function applyPanels(panels: Settings["panels"] | undefined) {
   for (const k of PANEL_KEYS) document.body.classList.toggle(`hide-${k}`, panels?.[k] === false);
+  layoutFolded();
+}
+
+// Paneles plegados: solo la cabecera, pero siguen sincronizando y avisando (ocultarlos, no).
+let folded: Partial<Record<PanelKey, boolean>> = {};
+try {
+  folded = JSON.parse(localStorage.getItem("panel-folded") ?? "{}");
+} catch {
+  // sin almacenamiento local: todos desplegados
+}
+/** Reparte el alto: una columna toda plegada queda como franja y la otra usa el resto. */
+function layoutFolded() {
+  // Tickets también se oculta solo si está apagado en Configuración.
+  const shown = (k: PanelKey) => settings?.panels?.[k] !== false && !document.getElementById(k)?.hidden;
+  const flat = (k: PanelKey) => !shown(k) || !!folded[k];
+  for (const k of PANEL_KEYS) {
+    const el = document.getElementById(k);
+    el?.classList.toggle("folded", !!folded[k]);
+    const btn = el?.querySelector<HTMLButtonElement>(".panel-fold");
+    if (btn) {
+      btn.textContent = folded[k] ? "▸" : "▾";
+      btn.title = folded[k] ? "Desplegar" : "Plegar: queda solo esta barra y sigue actualizándose";
+    }
+  }
+  const visible = PANEL_KEYS.filter(shown);
+  const leftFlat = flat("agenda") && flat("tickets") && (shown("agenda") || shown("tickets"));
+  const mailFlat = shown("mail") && !!folded.mail;
+  const allFlat = visible.length > 0 && visible.every((k) => folded[k]);
+  const topEl = document.getElementById("top")!; // el const de más abajo todavía no existe al arrancar
+  topEl.classList.toggle("left-folded", leftFlat);
+  topEl.classList.toggle("mail-folded", mailFlat);
+  topEl.classList.toggle("all-folded", allFlat);
+}
+function toggleFold(key: PanelKey) {
+  folded = { ...folded, [key]: !folded[key] };
+  try {
+    localStorage.setItem("panel-folded", JSON.stringify(folded));
+  } catch {
+    // no importa si no se puede recordar
+  }
+  layoutFolded();
 }
 async function togglePanel(key: PanelKey) {
   if (!settings) return;
@@ -131,6 +172,16 @@ document.getElementById("open-settings")!.addEventListener("click", () => void s
 mountProd(document.getElementById("prod") as HTMLElement, api, () => void settingsPanel.open("railway"));
 mountUsage(document.getElementById("usage") as HTMLElement, api);
 const pathPicker = mountPathPicker(api, { settings: () => settings, onChange: applySettings });
+for (const key of PANEL_KEYS) {
+  const head = document.querySelector<HTMLElement>(`#${key} .panel-head`)!;
+  const btn = document.createElement("button");
+  btn.className = "panel-fold";
+  btn.addEventListener("click", () => toggleFold(key));
+  head.prepend(btn);
+  // Clic en el título también pliega / despliega.
+  head.querySelector("h2")!.addEventListener("click", () => toggleFold(key));
+}
+new MutationObserver(layoutFolded).observe(document.getElementById("tickets")!, { attributeFilter: ["hidden"] });
 
 let tabs: Tab[] = [];
 let active: Tab | null = null;
