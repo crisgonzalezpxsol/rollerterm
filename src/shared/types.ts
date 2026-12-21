@@ -244,7 +244,12 @@ export interface Settings {
   terminal: TerminalSettings;
   /** Qué paneles de arriba se ven. */
   panels: Record<PanelKey, boolean>;
+  /** Colores de toda la app. */
+  theme: ThemeKey;
 }
+
+/** "default" es el índigo de siempre. */
+export type ThemeKey = "default" | "contrast" | "xmas";
 
 /** Carpetas para abrir pestañas nuevas. */
 export interface TerminalSettings {

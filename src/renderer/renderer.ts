@@ -16,6 +16,7 @@ import { baseName, mountPathPicker } from "./path-picker";
 import { mountPomodoro } from "./pomodoro";
 import { mountProd } from "./prod";
 import { mountSettings } from "./settings";
+import { applyStoredTheme, applyTheme } from "./theme";
 import { mountTickets } from "./tickets";
 import { mountUsage } from "./usage";
 import { CLOSE_KEY, NEW_KEY } from "./keys";
@@ -64,7 +65,15 @@ function applySettings(s: Settings) {
   muteBtn.classList.toggle("on", s.muted);
   applyPanels(s.panels);
   applyFontSize(s.terminal.fontSize);
+  setTheme(applyTheme(s.theme).terminal);
   muteBtn.title = s.muted ? "Silenciado: sin sonidos ni avisos. Clic para activar (⌘⇧M)" : "Silenciar sonidos y avisos (⌘⇧M)";
+}
+/** Colores de la terminal según el tema; las pestañas nuevas nacen con estos. */
+let termTheme = applyStoredTheme().terminal;
+function setTheme(theme: typeof termTheme) {
+  if (theme === termTheme) return;
+  termTheme = theme;
+  for (const tab of tabs) tab.term.options.theme = theme;
 }
 const DEFAULT_FONT_SIZE = 13;
 const fontSize = () => settings?.terminal.fontSize ?? DEFAULT_FONT_SIZE;
@@ -228,13 +237,7 @@ function createTab(opts: { id?: string; name?: string; cwd?: string; sectorId?: 
     // Links OSC 8 (los que imprime Claude Code, por ejemplo). Sin esto xterm pide confirmación y
     // abre con window.open() vacío, que en la app no hace nada. open_url sólo acepta http(s).
     linkHandler: { activate: (_e, uri) => window.open(uri), allowNonHttpProtocols: false },
-    theme: {
-      background: "#13112b",
-      foreground: "#e0def4",
-      cursor: "#c4b5ff",
-      cursorAccent: "#13112b",
-      selectionBackground: "#7c5cff55",
-    },
+    theme: termTheme,
   });
   const fit = new FitAddon();
   term.loadAddon(fit);
@@ -444,8 +447,10 @@ function applyShare(share: number) {
   terminalShare = Math.min(1, Math.max(0.1, share));
   const max = terminalShare >= 0.98;
   topEl.hidden = max;
-  topEl.style.flex = `${1 - terminalShare} 1 0`;
-  terminalsEl.style.flex = `${terminalShare} 1 0`;
+  // Por cien: si los factores suman menos de 1 (paneles ocultos o plegados, y la terminal sola
+  // con 0,6) flex reparte solo esa fracción del alto y queda un hueco debajo de la terminal.
+  topEl.style.flex = `${(1 - terminalShare) * 100} 1 0`;
+  terminalsEl.style.flex = `${terminalShare * 100} 1 0`;
   maxBtn.textContent = max ? "⤓" : "⤒";
   maxBtn.title = max ? "Restaurar los paneles de arriba (⌘⇧Enter)" : "Agrandar la terminal hacia arriba (⌘⇧Enter)";
   try {

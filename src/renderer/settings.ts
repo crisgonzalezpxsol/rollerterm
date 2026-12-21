@@ -1,8 +1,9 @@
 // Ventana de configuración (⚙ en la barra de título o ⌘,). Cada cambio se guarda al instante.
-import type { BrowserInfo, PomodoroSound, RailwayProject, RollertermApi, Settings } from "../shared/types";
+import type { BrowserInfo, PomodoroSound, RailwayProject, RollertermApi, Settings, ThemeKey } from "../shared/types";
 import { FONT_KEYS } from "./keys";
 import { bell, tick } from "./sound";
 import { preview, spanishVoices, voiceQuality } from "./speech";
+import { THEMES } from "./theme";
 
 export type SettingsSection = "railway" | "tickets" | "assistant" | "terminal";
 
@@ -37,6 +38,11 @@ export function mountSettings(
         <button class="browser-test">Probar</button>
         <span class="settings-saved" hidden>Guardado</span>
       </div>
+    </section>
+    <section data-section="theme">
+      <h3>Tema</h3>
+      <p class="settings-help">Los colores de toda la app, terminal incluida.</p>
+      <div class="theme-choices" role="radiogroup" aria-label="Tema"></div>
     </section>
     <section data-section="terminal">
       <h3>Terminal</h3>
@@ -120,6 +126,25 @@ export function mountSettings(
   const termFontValue = $<HTMLSpanElement>(".term-font-value");
   const tkEnabled = $<HTMLInputElement>(".tk-enabled");
   const tkServer = $<HTMLSelectElement>(".tk-server");
+  const themeChoices = $<HTMLDivElement>(".theme-choices");
+  for (const t of THEMES) {
+    const btn = document.createElement("button");
+    btn.className = "theme-choice";
+    btn.type = "button";
+    btn.setAttribute("role", "radio");
+    btn.dataset.theme = t.key;
+    const swatch = document.createElement("span");
+    swatch.className = "theme-swatch";
+    swatch.style.background = `linear-gradient(${t.swatch.bar} 0 30%, ${t.swatch.bg} 30%)`;
+    for (const color of t.swatch.dots) {
+      const dot = document.createElement("i");
+      dot.style.background = color;
+      swatch.append(dot);
+    }
+    btn.append(swatch, document.createTextNode(t.label));
+    btn.addEventListener("click", () => void save({ theme: t.key as ThemeKey }));
+    themeChoices.append(btn);
+  }
   /** false hasta la primera respuesta: lista vacía no significa "no hay proyectos" todavía. */
   let projectsLoaded = false;
 
@@ -149,6 +174,10 @@ export function mountSettings(
     profileRow.hidden = profiles.length === 0;
     profileSel.replaceChildren(option("", "El último que usaste"), ...profiles.map((p) => option(p.dir, p.label)));
     profileSel.value = profiles.some((p) => p.dir === profile) ? (profile as string) : "";
+
+    for (const btn of themeChoices.querySelectorAll<HTMLButtonElement>(".theme-choice")) {
+      btn.setAttribute("aria-checked", String(btn.dataset.theme === (settings.theme ?? "default")));
+    }
 
     termFont.value = String(settings.terminal.fontSize);
     termFontValue.textContent = `${settings.terminal.fontSize} px`;
