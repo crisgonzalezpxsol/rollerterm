@@ -161,7 +161,8 @@ fn defaults() -> Value {
         "speak": false,
         "assistant": { "model": "sonnet", "voice": null, "rate": 1.05 },
         "terminal": { "paths": [], "recent": [], "fontSize": 13 },
-        "panels": { "agenda": true, "tickets": true, "mail": true }
+        "panels": { "agenda": true, "tickets": true, "mail": true },
+        "theme": "default"
     })
 }
 
