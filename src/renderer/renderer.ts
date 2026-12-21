@@ -444,8 +444,10 @@ function applyShare(share: number) {
   terminalShare = Math.min(1, Math.max(0.1, share));
   const max = terminalShare >= 0.98;
   topEl.hidden = max;
-  topEl.style.flex = `${1 - terminalShare} 1 0`;
-  terminalsEl.style.flex = `${terminalShare} 1 0`;
+  // Por cien: si los factores suman menos de 1 (paneles ocultos o plegados, y la terminal sola
+  // con 0,6) flex reparte solo esa fracción del alto y queda un hueco debajo de la terminal.
+  topEl.style.flex = `${(1 - terminalShare) * 100} 1 0`;
+  terminalsEl.style.flex = `${terminalShare * 100} 1 0`;
   maxBtn.textContent = max ? "⤓" : "⤒";
   maxBtn.title = max ? "Restaurar los paneles de arriba (⌘⇧Enter)" : "Agrandar la terminal hacia arriba (⌘⇧Enter)";
   try {
