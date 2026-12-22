@@ -1,6 +1,6 @@
 import "@xterm/xterm/css/xterm.css";
 import "./styles.css";
-import { Terminal } from "@xterm/xterm";
+import { Terminal, type ILink } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import type { MenuCommand, PanelKey, Session, RollertermApi, Settings, TabSector, TabStatus, Ticket } from "../shared/types";
@@ -9,6 +9,7 @@ import { mountAssistant } from "./assistant";
 import { showContextMenu, type MenuItem } from "./context-menu";
 import { mountTicketView } from "./ticket-view";
 import { mountMail } from "./mail";
+import { mountMarkdownView } from "./md-view";
 import { mountNotes, type TabNote } from "./notes";
 import { notify, setMuted } from "./notify";
 import { setVoicePrefs } from "./speech";
@@ -161,6 +162,7 @@ const pomodoro = mountPomodoro(
 mountAgenda(document.getElementById("agenda") as HTMLElement, api);
 mountMail(document.getElementById("mail") as HTMLElement, api);
 const ticketView = mountTicketView(api, { onClose: () => active?.term.focus() });
+const mdView = mountMarkdownView(api, { onClose: () => active?.term.focus() });
 mountTickets(document.getElementById("tickets") as HTMLElement, api, {
   open: (t) => ticketView.open(t),
   openInTerminal: (t) => void openTicketTerminal(t),
@@ -256,6 +258,7 @@ function createTab(opts: { id?: string; name?: string; cwd?: string; sectorId?: 
   const fit = new FitAddon();
   term.loadAddon(fit);
   term.loadAddon(new WebLinksAddon((_e, uri) => window.open(uri)));
+  term.registerLinkProvider({ provideLinks: (y, done) => done(markdownLinks(term, y, (path) => void openMarkdownFrom(id, path))) });
   term.open(pane);
 
   const tabEl = document.createElement("div");
@@ -352,6 +355,53 @@ function activate(tab: Tab, focus = true) {
   tab.fit.fit();
   if (focus) tab.term.focus();
   scheduleSave();
+}
+
+// ---------- archivos Markdown ----------
+
+/** Rutas a un .md en la salida de la terminal: «README.md», «docs/plan.md», «~/notas/x.md»… */
+const MD_PATH = /(?:~\/|\.{1,2}\/|\/)?[\w@+\-.]+(?:\/[\w@+\-.]+)*\.(?:md|markdown|mdx)\b/gi;
+
+/** Las rutas a archivos Markdown de una línea de la terminal, como links que abren el visor. */
+function markdownLinks(term: Terminal, y: number, open: (path: string) => void): ILink[] | undefined {
+  const line = term.buffer.active.getLine(y - 1);
+  if (!line) return undefined;
+  // El texto y, por cada carácter, su columna (un emoji ocupa dos columnas y más de un carácter).
+  let text = "";
+  const cols: number[] = [];
+  for (let x = 0; x < line.length; x++) {
+    const cell = line.getCell(x);
+    if (!cell || cell.getWidth() === 0) continue;
+    const chars = cell.getChars() || " ";
+    for (let k = 0; k < chars.length; k++) cols.push(x);
+    text += chars;
+  }
+  const links: ILink[] = [];
+  for (const m of text.matchAll(MD_PATH)) {
+    // Si es parte de una URL, ese link ya lo maneja el navegador.
+    const path = m[0];
+    if (text.slice(text.lastIndexOf(" ", m.index) + 1, m.index + path.length).includes("://")) continue;
+    links.push({
+      range: { start: { x: cols[m.index] + 1, y }, end: { x: cols[m.index + path.length - 1] + 1, y } },
+      text: path,
+      decorations: { underline: true, pointerCursor: true },
+      activate: () => open(path),
+    });
+  }
+  return links.length ? links : undefined;
+}
+
+/** Abre el visor con una ruta impresa en esa pestaña (relativa a donde está su shell ahora). */
+async function openMarkdownFrom(tabId: string, path: string) {
+  const tab = tabs.find((t) => t.id === tabId);
+  const cwd = (await api.getCwd(tabId).catch(() => null)) ?? tab?.cwd;
+  await mdView.open(path, cwd || undefined);
+}
+
+/** ⌘O: elegir un Markdown, empezando en la carpeta de la pestaña activa. */
+async function pickMarkdown() {
+  const cwd = active ? ((await api.getCwd(active.id).catch(() => null)) ?? active.cwd) : "";
+  await mdView.open(undefined, cwd || undefined);
 }
 
 /** Spinner del título de Claude Code (◐◓◑◒ y, en versiones anteriores, braille). */
@@ -886,6 +936,9 @@ api.onMenu((cmd: MenuCommand) => {
   if (cmd === "new-tab" && assistantPanel.hasFocus) assistantPanel.newConversation();
   else if (cmd === "new-tab") void newTab();
   else if (cmd === "new-tab-here") newTabHere();
+  else if (cmd === "open-markdown") void pickMarkdown();
+  // Con un Markdown a la vista, ⌘W cierra el visor y no la pestaña de atrás.
+  else if (cmd === "close-tab" && mdView.isOpen) mdView.close();
   // Con las notas abiertas, ⌘W las cierra en vez de cerrar la pestaña de la terminal.
   else if (cmd === "close-tab" && notesPanel.isOpen) notesPanel.close();
   else if (cmd === "close-tab" && assistantPanel.isOpen) assistantPanel.close();

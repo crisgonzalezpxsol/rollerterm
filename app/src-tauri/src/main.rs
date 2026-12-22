@@ -50,6 +50,50 @@ async fn pick_folder(app: tauri::AppHandle, default_path: Option<String>) -> Opt
     dialog.blocking_pick_folder()?.into_path().ok().map(|p| p.to_string_lossy().into_owned())
 }
 
+/// Extensiones que el visor acepta: lo que llega puede ser una ruta impresa en la terminal.
+const MARKDOWN_EXT: [&str; 3] = ["md", "markdown", "mdx"];
+const MARKDOWN_MAX_BYTES: u64 = 2 * 1024 * 1024;
+
+/// Lee un Markdown para verlo en la ventana. Sin `path` pregunta cuál (None si se cancela);
+/// una ruta relativa se resuelve contra `cwd` (o el home) y «~/» contra el home.
+#[tauri::command]
+async fn markdown_open(app: tauri::AppHandle, path: Option<String>, cwd: Option<String>) -> Result<Option<Value>, String> {
+    use std::path::PathBuf;
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/".into()));
+    let cwd = cwd.filter(|c| !c.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.clone());
+    let file = match path.filter(|p| !p.is_empty()) {
+        Some(p) => {
+            let p = match p.strip_prefix("~/") {
+                Some(rest) => home.join(rest),
+                None => PathBuf::from(&p),
+            };
+            if p.is_absolute() { p } else { cwd.join(p) }
+        }
+        None => {
+            let dialog = app.dialog().file().set_title("Abrir Markdown").add_filter("Markdown", &MARKDOWN_EXT).set_directory(&cwd);
+            match dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) {
+                Some(p) => p,
+                None => return Ok(None),
+            }
+        }
+    };
+    let file = file.canonicalize().map_err(|_| format!("No existe el archivo {}", file.display()))?;
+    let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !MARKDOWN_EXT.contains(&ext.as_str()) {
+        return Err(format!("{} no es un archivo Markdown", file.display()));
+    }
+    let meta = std::fs::metadata(&file).map_err(|e| format!("No se pudo leer {}: {e}", file.display()))?;
+    if !meta.is_file() {
+        return Err(format!("{} no es un archivo", file.display()));
+    }
+    if meta.len() > MARKDOWN_MAX_BYTES {
+        return Err(format!("{} pesa más de 2 MB: es demasiado grande para el visor", file.display()));
+    }
+    let text = std::fs::read_to_string(&file).map_err(|e| format!("No se pudo leer {}: {e}", file.display()))?;
+    let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    Ok(Some(serde_json::json!({ "path": file.to_string_lossy(), "name": name, "text": text })))
+}
+
 /// Abre un link http(s) con el navegador del sistema (los de la terminal, Unirme, correos…).
 #[tauri::command]
 fn open_url(url: String) {
@@ -395,6 +439,7 @@ fn main() {
             chat_approve,
             sysmon::sys_stats,
             pick_folder,
+            markdown_open,
             open_url,
             js_log,
             quit,

@@ -115,6 +115,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         app,
         &[
             &app_menu,
+            &submenu(app, "Archivo", &[("open-markdown", "Abrir Markdown…", Some("CmdOrCtrl+O"))])?,
             &submenu(app, "Pestañas", &tabs)?,
             &submenu(
                 app,

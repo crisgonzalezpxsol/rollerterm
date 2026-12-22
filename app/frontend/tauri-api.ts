@@ -53,6 +53,7 @@ const api: RollertermApi = {
   onExit: (cb) => void (exitCb = cb),
   onMenu: (cb) => void (menuCb = cb),
   pickFolder: (defaultPath) => invoke("pick_folder", { defaultPath: defaultPath ?? null }),
+  openMarkdown: (path, cwd) => invoke("markdown_open", { path: path ?? null, cwd: cwd ?? null }),
 
   // ---------- sesión y configuración ----------
   loadSession: () => invoke("session_load"),
@@ -199,6 +200,7 @@ const SHIFT_KEYS: Record<string, MenuCommand> = {
   KeyP: "pomodoro-toggle",
   KeyN: "toggle-notes",
   KeyK: "toggle-assistant",
+  KeyO: "open-markdown",
   KeyM: "toggle-mute",
   Equal: "font-bigger", // Ctrl++ en teclados donde el + lleva Shift
 };

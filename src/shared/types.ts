@@ -39,6 +39,7 @@ export type MenuCommand =
   | "pomodoro-reset"
   | "open-settings"
   | "toggle-notes"
+  | "open-markdown"
   | "toggle-mute"
   | "toggle-assistant"
   | "toggle-terminal-max"
@@ -62,6 +63,11 @@ export interface RollertermApi {
   getCwd(id: string): Promise<string | null>;
   /** Selector nativo de carpetas; null si se cancela. */
   pickFolder(defaultPath?: string): Promise<string | null>;
+  /**
+   * Lee un archivo Markdown para mostrarlo. Sin `path` pregunta cuál (null si se cancela);
+   * una ruta relativa se resuelve contra `cwd`. Falla si no existe o no es un .md.
+   */
+  openMarkdown(path?: string, cwd?: string): Promise<MarkdownFile | null>;
   loadSession(): Promise<Session | null>;
   saveSession(session: Session): Promise<void>;
   onData(cb: (id: string, data: string) => void): void;
@@ -444,6 +450,14 @@ export interface TicketsSettings {
   enabled: boolean;
   /** Nombre del servidor MCP en ~/.claude.json; null = el primero que parezca de tickets. */
   server: string | null;
+}
+
+/** Un archivo Markdown leído para el visor. */
+export interface MarkdownFile {
+  /** Ruta absoluta. */
+  path: string;
+  name: string;
+  text: string;
 }
 
 /** Una nota del panel lateral. El título es su primera línea. */
