@@ -419,6 +419,12 @@ async function openTicketTerminal(t: Pick<Ticket, "numero" | "asunto">) {
   createTab({ cwd, name: `#${t.numero} ${t.asunto}`.trim(), sectorId: sector?.id ?? null });
 }
 
+/** Sin preguntar: en la carpeta y el sector de la pestaña activa (o la ruta por defecto). */
+function newTabHere() {
+  if (!active?.cwd) return createDefaultTab();
+  createTab({ cwd: active.cwd, name: baseName(active.cwd), sectorId: active.sectorId });
+}
+
 /** Sin preguntar: en la ruta por defecto (la primera guardada) o en el home. */
 function createDefaultTab() {
   const cwd = pathPicker.defaultPath;
@@ -753,7 +759,10 @@ function tabMenu(tab: Tab): MenuItem[] {
 let dragging: Tab | null = null;
 function wireDrag(tab: Tab) {
   const el = tab.tabEl;
-  el.addEventListener("dragstart", () => {
+  el.addEventListener("dragstart", (e) => {
+    // WebKit no arranca el arrastre si no hay datos.
+    e.dataTransfer?.setData("text/plain", tab.id);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
     dragging = tab;
     tabsEl.classList.add("dragging");
   });
@@ -823,6 +832,7 @@ api.onMenu((cmd: MenuCommand) => {
   // Con el foco en el chat, ⌘T abre una conversación nueva y no una terminal.
   if (cmd === "new-tab" && assistantPanel.hasFocus) assistantPanel.newConversation();
   else if (cmd === "new-tab") void newTab();
+  else if (cmd === "new-tab-here") newTabHere();
   // Con las notas abiertas, ⌘W las cierra en vez de cerrar la pestaña de la terminal.
   else if (cmd === "close-tab" && notesPanel.isOpen) notesPanel.close();
   else if (cmd === "close-tab" && assistantPanel.isOpen) assistantPanel.close();

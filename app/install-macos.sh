@@ -1,13 +1,15 @@
 #!/bin/sh
-# Instala la versión Tauri en /Applications como «rollerterm Tauri.app». Arma el .app a mano:
+# Instala la app en /Applications como «rollerterm.app». Arma el .app a mano:
 # binario, ícono e Info.plist, con firma ad-hoc.
 # Se corre desde la raíz del repo: npm run install-app
 set -e
 BIN="app/src-tauri/target/release/rollerterm-tauri"
 [ -x "$BIN" ] || { echo "Falta $BIN; corré npm run build"; exit 1; }
 VERSION=$(node -p 'require("./package.json").version')
-APP="$(mktemp -d)/rollerterm Tauri.app"
-DEST="/Applications/rollerterm Tauri.app"
+APP="$(mktemp -d)/rollerterm.app"
+DEST="/Applications/rollerterm.app"
+# Nombre con el que se instalaba antes; se quita para no dejar dos apps.
+OLD="/Applications/rollerterm Tauri.app"
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/rollerterm-tauri"
@@ -17,8 +19,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>rollerterm Tauri</string>
-  <key>CFBundleDisplayName</key><string>rollerterm Tauri</string>
+  <key>CFBundleName</key><string>rollerterm</string>
+  <key>CFBundleDisplayName</key><string>rollerterm</string>
   <key>CFBundleExecutable</key><string>rollerterm-tauri</string>
   <key>CFBundleIdentifier</key><string>com.pxsol.rollerterm.spike</string>
   <key>CFBundleIconFile</key><string>icon</string>
@@ -33,7 +35,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 codesign --force --deep --sign - "$APP"
 
-rm -rf "$DEST"
+rm -rf "$DEST" "$OLD"
 ditto "$APP" "$DEST"
 rm -rf "$(dirname "$APP")"
-echo "rollerterm Tauri instalado en $DEST"
+echo "rollerterm instalado en $DEST"

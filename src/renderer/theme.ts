@@ -66,6 +66,35 @@ export const THEMES: ThemeInfo[] = [
       selectionBackground: "#d8413a66",
     },
   },
+  {
+    key: "freestyle",
+    label: "Freestyle",
+    swatch: { bg: "#111111", bar: "#1a1a1a", dots: ["#69d2ff", "#ff4fa3", "#ffffff"] },
+    terminal: {
+      background: "#111111",
+      foreground: "#f4f4f4",
+      cursor: "#ff4fa3",
+      cursorAccent: "#111111",
+      selectionBackground: "#69d2ff55",
+      // La paleta por defecto trae azules y grises que se pierden sobre negro.
+      black: "#232323",
+      red: "#ff5c7a",
+      green: "#7be495",
+      yellow: "#ffd76a",
+      blue: "#69d2ff",
+      magenta: "#ff4fa3",
+      cyan: "#8fe3ff",
+      white: "#f4f4f4",
+      brightBlack: "#a8a8a8",
+      brightRed: "#ff8a9f",
+      brightGreen: "#a5f0b8",
+      brightYellow: "#ffe59a",
+      brightBlue: "#9be2ff",
+      brightMagenta: "#ff8cc3",
+      brightCyan: "#c2f0ff",
+      brightWhite: "#ffffff",
+    },
+  },
 ];
 
 const KEY = "theme";
