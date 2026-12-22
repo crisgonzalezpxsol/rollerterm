@@ -30,6 +30,7 @@ export interface Session {
 /** Comandos que el menú (proceso main) le manda a la ventana. */
 export type MenuCommand =
   | "new-tab"
+  | "new-tab-here"
   | "close-tab"
   | "rename-tab"
   | "next-tab"
@@ -249,7 +250,7 @@ export interface Settings {
 }
 
 /** "default" es el índigo de siempre. */
-export type ThemeKey = "default" | "contrast" | "xmas";
+export type ThemeKey = "default" | "contrast" | "xmas" | "freestyle";
 
 /** Carpetas para abrir pestañas nuevas. */
 export interface TerminalSettings {

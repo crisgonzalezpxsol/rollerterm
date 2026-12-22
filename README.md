@@ -76,7 +76,7 @@ A los ~15–30 segundos la agenda y el correo tienen que mostrar **● Conectado
 ### 5. (Opcional) Instalarla como app
 
 ```bash
-npm run install-app   # macOS: «rollerterm Tauri.app» en /Applications · Linux: «rollerterm (Tauri)» en el menú
+npm run install-app   # macOS: «rollerterm.app» en /Applications · Linux: «rollerterm» en el menú
 ```
 
 Desde ahí se abre como cualquier app (Spotlight, Launchpad, Dock, o el menú de aplicaciones en

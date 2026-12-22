@@ -4,7 +4,7 @@
 // la ventana (tauri-api.ts).
 
 use serde_json::Value;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, SubmenuBuilder};
+use tauri::menu::{AboutMetadata, CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Paneles de arriba que se pueden ocultar desde el menú Ventana: (clave en settings.panels, texto).
@@ -38,8 +38,18 @@ fn submenu(app: &AppHandle, label: &str, items: &[(&str, &str, Option<&str>)]) -
 }
 
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
+    let about = AboutMetadata {
+        name: Some("rollerterm".into()),
+        version: Some(app.package_info().version.to_string()),
+        copyright: Some("© 2026 Cristian Nazareno".into()),
+        credits: Some("Desarrollado por Cristian Nazareno\nwww.cristianngonzalez.com".into()),
+        authors: Some(vec!["Cristian Nazareno".into()]),
+        website: Some("https://www.cristianngonzalez.com".into()),
+        website_label: Some("www.cristianngonzalez.com".into()),
+        ..Default::default()
+    };
     let app_menu = SubmenuBuilder::new(app, "rollerterm")
-        .item(&PredefinedMenuItem::about(app, Some("Acerca de rollerterm"), None)?)
+        .item(&PredefinedMenuItem::about(app, Some("Acerca de rollerterm"), Some(about))?)
         .separator()
         .item(&item(app, "open-settings", "Configuración…", Some("CmdOrCtrl+,"))?)
         .item(&item(app, "export-config", "Exportar configuración…", None)?)
@@ -57,6 +67,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 
     let mut tabs: Vec<(String, String, Option<String>)> = vec![
         ("new-tab".into(), "Nueva pestaña…".into(), Some("CmdOrCtrl+T".into())),
+        ("new-tab-here".into(), "Nueva terminal".into(), Some("CmdOrCtrl+N".into())),
         ("rename-tab".into(), "Renombrar pestaña".into(), Some("CmdOrCtrl+Shift+R".into())),
         ("close-tab".into(), "Cerrar pestaña".into(), Some("CmdOrCtrl+W".into())),
         (String::new(), String::new(), None),

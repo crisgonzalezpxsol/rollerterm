@@ -1,6 +1,5 @@
 #!/bin/sh
-# Instala la versión Tauri en ~/.local y la agrega al menú de aplicaciones como
-# «rollerterm (Tauri)».
+# Instala la app en ~/.local y la agrega al menú de aplicaciones como «rollerterm».
 # Se corre desde la raíz del repo: npm run install-app
 set -e
 BIN="app/src-tauri/target/release/rollerterm-tauri"
@@ -15,8 +14,8 @@ ln -sf "$DEST/rollerterm-tauri" "$HOME/.local/bin/rollerterm-tauri"
 
 cat > "$HOME/.local/share/applications/rollerterm-tauri.desktop" <<DESKTOP
 [Desktop Entry]
-Name=rollerterm (Tauri)
-Comment=rollerterm sobre Tauri: la versión liviana, en prueba
+Name=rollerterm
+Comment=Terminal con pestañas con nombre, una por ticket o funcionalidad
 Exec=$DEST/rollerterm-tauri
 Icon=$DEST/icon.png
 Terminal=false
@@ -26,4 +25,4 @@ StartupWMClass=rollerterm-tauri
 DESKTOP
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
-echo "rollerterm (Tauri) instalado en $DEST"
+echo "rollerterm instalado en $DEST"

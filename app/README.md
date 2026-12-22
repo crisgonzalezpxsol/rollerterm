@@ -63,8 +63,8 @@ La primera compilación tarda unos minutos; después es incremental. El binario 
 npm run install-app
 ```
 
-- **Linux:** la agrega al menú de aplicaciones como «rollerterm (Tauri)». Queda en `~/.local/opt/rollerterm-tauri` (`install-linux.sh`).
-- **macOS:** arma «rollerterm Tauri.app», la firma ad-hoc y la copia a `/Applications` (`install-macos.sh`).
+- **Linux:** la agrega al menú de aplicaciones como «rollerterm». Queda en `~/.local/opt/rollerterm-tauri` (`install-linux.sh`).
+- **macOS:** arma «rollerterm.app», la firma ad-hoc y la copia a `/Applications` (`install-macos.sh`).
 
 Para actualizarla después de un cambio, se corre lo mismo; en Linux se puede reinstalar con la app abierta y el cambio se ve al reabrirla.
 

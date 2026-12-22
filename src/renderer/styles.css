@@ -339,7 +339,7 @@ body.resizing-dock { cursor: col-resize; user-select: none; }
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.ctx-menu button:hover:not(:disabled), .ctx-menu button:focus-visible { background: var(--accent); color: #fff; outline: none; }
+.ctx-menu button:hover:not(:disabled), .ctx-menu button:focus-visible { background: var(--accent); color: var(--on-accent); outline: none; }
 .ctx-menu button:disabled { color: var(--text-muted); opacity: 0.5; }
 .ctx-menu button.checked::before { content: "✓"; position: absolute; left: 8px; }
 .ctx-menu button.danger { color: #e98a80; }
@@ -606,7 +606,7 @@ pre.detail[hidden] { display: none; }
   outline: none;
 }
 .mail-lists input:focus { border-color: var(--accent); }
-.mail-lists form button { font: inherit; border: 0; border-radius: 3px; background: var(--accent); color: #fff; padding: 0 8px; }
+.mail-lists form button { font: inherit; border: 0; border-radius: 3px; background: var(--accent); color: var(--on-accent); padding: 0 8px; }
 .mail-lists ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 90px; overflow-y: auto; }
 .mail-lists li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
 .mail-lists li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1117,7 +1117,7 @@ pre.detail[hidden] { display: none; }
 }
 .notes-rem-form button:hover { color: var(--text); background: #ffffff12; }
 .notes-rem-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.notes-rem-form .notes-rem-save { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
+.notes-rem-form .notes-rem-save { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .notes-rem-form .notes-rem-save:hover { background: var(--accent); filter: brightness(1.15); }
 .notes-rem-list { list-style: none; margin: 0; padding: 0 8px 8px; }
 .notes-rem-list li { display: flex; align-items: baseline; gap: 8px; padding: 3px 4px; border-radius: 5px; font-size: 12.5px; }
@@ -1488,8 +1488,36 @@ pre.detail[hidden] { display: none; }
 /* Guirnalda de luces bajo la barra de título. */
 :root[data-theme="xmas"] #titlebar { border-bottom: 2px solid transparent; border-image: repeating-linear-gradient(90deg, #e23c35 0 10px, transparent 10px 22px, #f2c56b 22px 32px, transparent 32px 44px, #3fbf6f 44px 54px, transparent 54px 66px) 1; }
 
+:root[data-theme="freestyle"] {
+  /* Cultura Freestyle: negro de pared, celeste y rosa de aerosol. */
+  --bg: #111;
+  --bar: #1a1a1a;
+  --tab: #232323;
+  --tab-active: #111;
+  --input: #0b0b0b;
+  --line: #333;
+  --text: #f4f4f4;
+  --text-muted: #a8a8a8;
+  --accent: #69d2ff;
+  --on-accent: #111;
+  --accent-soft: #9be2ff;
+  --link: #69d2ff;
+  --hover: #2a2a2a;
+  --fresh: #69d2ff;
+  --alert: #ff4fa3;
+  --ended: #ff8a9f;
+  --rgb-stops: #69d2ff, #fff, #ff4fa3, #fff, #69d2ff;
+  --rgb-dim: linear-gradient(90deg, #69d2ff99, #ffffffaa, #ff4fa399);
+  --rgb-icon: linear-gradient(135deg, #69d2ff, #fff 45%, #ff4fa3);
+  --rgb-fill: #1f1f1f;
+  --rgb-glow: 0 0 10px -2px #69d2ff73, -8px 0 20px -6px #69d2ffcc, 8px 0 20px -6px #ff4fa3cc, 0 7px 20px -8px #ff4fa380;
+  --panel: #1a1a1a;
+}
+/* Línea de aerosol bajo la barra de título: celeste y rosa. */
+:root[data-theme="freestyle"] #titlebar { border-bottom: 2px solid transparent; border-image: linear-gradient(90deg, #69d2ff, #ff4fa3) 1; }
+
 /* Selector de tema en Configuración. */
-.theme-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.theme-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 .theme-choice { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid #ffffff26; border-radius: 6px; background: transparent; color: var(--text); font: inherit; text-align: left; }
 .theme-choice:hover { background: #ffffff14; }
 .theme-choice[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
