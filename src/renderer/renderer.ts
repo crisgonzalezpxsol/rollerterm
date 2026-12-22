@@ -9,11 +9,12 @@ import { mountAssistant } from "./assistant";
 import { showContextMenu, type MenuItem } from "./context-menu";
 import { mountTicketView } from "./ticket-view";
 import { mountMail } from "./mail";
-import { mountNotes } from "./notes";
+import { mountNotes, type TabNote } from "./notes";
 import { notify, setMuted } from "./notify";
 import { setVoicePrefs } from "./speech";
 import { baseName, mountPathPicker } from "./path-picker";
 import { mountPomodoro } from "./pomodoro";
+import { ICON } from "./icons";
 import { mountProd } from "./prod";
 import { mountSettings } from "./settings";
 import { applyStoredTheme, applyTheme } from "./theme";
@@ -47,6 +48,8 @@ interface Tab {
   /** Claude Code en esta pestaña: trabajando, o terminó y todavía no se miró. */
   claude: "busy" | "done" | null;
   claudeEl: HTMLSpanElement;
+  /** Cuántas notas tiene asociadas; un clic las lista. */
+  notesEl: HTMLSpanElement;
 }
 
 const tabsEl = document.getElementById("tabs") as HTMLDivElement;
@@ -61,7 +64,7 @@ function applySettings(s: Settings) {
   settings = s;
   setMuted(s.muted);
   setVoicePrefs(s.assistant.voice, s.assistant.rate);
-  muteBtn.textContent = s.muted ? "🔕" : "🔔";
+  muteBtn.innerHTML = s.muted ? ICON.bellOff : ICON.bell;
   muteBtn.classList.toggle("on", s.muted);
   applyPanels(s.panels);
   applyFontSize(s.terminal.fontSize);
@@ -162,13 +165,24 @@ mountTickets(document.getElementById("tickets") as HTMLElement, api, {
   open: (t) => ticketView.open(t),
   openInTerminal: (t) => void openTicketTerminal(t),
 });
-const notesPanel = mountNotes(api, () => active?.term.focus());
+/** Las notas asociadas a cada pestaña (por id), la más reciente primero. */
+let tabNotes = new Map<string, TabNote[]>();
+const notesPanel = mountNotes(api, {
+  onClose: () => active?.term.focus(),
+  tabs: () => visualOrder().map(({ id, name }) => ({ id, name })),
+  onTabNotes(byTab) {
+    tabNotes = byTab;
+    for (const tab of tabs) renderTabNotes(tab);
+  },
+});
 // Un panel lateral a la vez: abrir el chat cierra las notas y al revés.
 const assistantPanel = mountAssistant(api, { onOpen: () => notesPanel.close(), onClose: () => active?.term.focus() });
 const toggleNotes = () => {
   if (!notesPanel.isOpen) assistantPanel.close();
   notesPanel.toggle();
 };
+document.getElementById("toggle-notes")!.innerHTML = ICON.note;
+document.getElementById("open-settings")!.innerHTML = ICON.gear;
 document.getElementById("toggle-notes")!.addEventListener("click", toggleNotes);
 document.getElementById("toggle-assistant")!.addEventListener("click", () => assistantPanel.toggle());
 const settingsPanel = mountSettings(api, {
@@ -266,11 +280,14 @@ function createTab(opts: { id?: string; name?: string; cwd?: string; sectorId?: 
   closeBtn.title = `Cerrar (${CLOSE_KEY})`;
   const claudeEl = document.createElement("span");
   claudeEl.className = "tab-claude";
-  tabEl.append(textEl, claudeEl, closeBtn);
+  const notesEl = document.createElement("span");
+  notesEl.className = "tab-notes";
+  tabEl.append(textEl, notesEl, claudeEl, closeBtn);
 
   // Un sector que ya no existe (se borró en otra sesión) deja la pestaña suelta.
   const sectorId = sectors.some((x) => x.id === opts.sectorId) ? opts.sectorId! : null;
-  const tab: Tab = { id, name: opts.name ?? `Terminal ${counter}`, cwd: opts.cwd ?? "", term, fit, pane, tabEl, labelEl, sectorId, status: null, statusEl, alive: false, claude: null, claudeEl };
+  const tab: Tab = { id, name: opts.name ?? `Terminal ${counter}`, cwd: opts.cwd ?? "", term, fit, pane, tabEl, labelEl, sectorId, status: null, statusEl, alive: false, claude: null, claudeEl, notesEl };
+  renderTabNotes(tab);
   setName(tab, tab.name);
   setStatus(tab, opts.status && opts.status in TAB_STATUS ? opts.status : null, false);
   tabs.push(tab);
@@ -301,6 +318,8 @@ function createTab(opts: { id?: string; name?: string; cwd?: string; sectorId?: 
   tabEl.addEventListener("contextmenu", (e) => showContextMenu(e, tabMenu(tab)));
   statusEl.addEventListener("mousedown", (e) => e.stopPropagation());
   statusEl.addEventListener("click", (e) => showContextMenu(e, statusItems(tab)));
+  notesEl.addEventListener("mousedown", (e) => e.stopPropagation());
+  notesEl.addEventListener("click", (e) => showContextMenu(e, notesItems(tab)));
   closeBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     closeTab(tab);
@@ -731,6 +750,38 @@ function setStatus(tab: Tab, status: TabStatus | null, save = true) {
   if (save) scheduleSave();
 }
 
+// ---------- notas de la pestaña ----------
+
+/** El contador de notas de la pestaña; ámbar si alguna tiene tareas sin hacer. */
+function renderTabNotes(tab: Tab) {
+  const mine = tabNotes.get(tab.id) ?? [];
+  const pending = mine.reduce((acc, n) => acc + n.pending, 0);
+  tab.notesEl.hidden = !mine.length;
+  tab.notesEl.classList.toggle("pending", pending > 0);
+  tab.notesEl.innerHTML = mine.length ? `${ICON.note}${mine.length}` : "";
+  tab.notesEl.title = mine.length
+    ? [`${mine.length} ${mine.length === 1 ? "nota" : "notas"}${pending ? ` · ${pending} ${pending === 1 ? "tarea pendiente" : "tareas pendientes"}` : ""}`, ...mine.map((n) => `• ${n.title}`)].join("\n")
+    : "";
+}
+
+/** Abrir algo en las notas desde una pestaña: un panel lateral a la vez. */
+function inNotes(run: () => Promise<void>) {
+  if (!notesPanel.isOpen) assistantPanel.close();
+  void run();
+}
+
+/** Vistazo rápido: las notas de la pestaña, y cada una se abre con un clic. */
+function notesItems(tab: Tab): MenuItem[] {
+  const mine = tabNotes.get(tab.id) ?? [];
+  const cut = (s: string) => (s.length > 48 ? `${s.slice(0, 47)}…` : s);
+  return [
+    { header: mine.length ? `Notas de «${cut(tab.name)}»` : "Notas" },
+    ...mine.map((n): MenuItem => ({ label: `${cut(n.title)}${n.pending ? `  ·  ${n.pending} pend.` : ""}`, action: () => inNotes(() => notesPanel.openNote(n.id)) })),
+    { label: "Nueva nota de esta pestaña", action: () => inNotes(() => notesPanel.newForTab(tab.id)) },
+    ...(mine.length > 1 ? [{ label: "Ver todas en el panel", action: () => inNotes(() => notesPanel.showTab(tab.id)) }] : []),
+  ];
+}
+
 function statusItems(tab: Tab): MenuItem[] {
   return [
     { header: "Etiqueta" },
@@ -744,6 +795,8 @@ function tabMenu(tab: Tab): MenuItem[] {
     { label: "Renombrar", action: () => startRename(tab) },
     "-",
     ...statusItems(tab),
+    "-",
+    ...notesItems(tab),
     "-",
     { header: "Mover a" },
     { label: "Sin sector", action: () => moveToSector(tab, null), checked: tab.sectorId === null },

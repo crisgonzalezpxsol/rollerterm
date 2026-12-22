@@ -16,6 +16,28 @@ export interface NotesPanel {
   toggle(): void;
   close(): void;
   readonly isOpen: boolean;
+  /** Abre el panel en esa nota. */
+  openNote(id: string): Promise<void>;
+  /** Abre el panel con la lista filtrada por una pestaña de terminal. */
+  showTab(tabId: string): Promise<void>;
+  /** Nota nueva ya asociada a esa pestaña. */
+  newForTab(tabId: string): Promise<void>;
+}
+
+/** Lo que la columna de pestañas muestra de una nota. */
+export interface TabNote {
+  id: string;
+  title: string;
+  /** Tareas sin completar. */
+  pending: number;
+}
+
+export interface NotesHost {
+  onClose(): void;
+  /** Las pestañas de terminal abiertas, en el orden en que se ven. */
+  tabs(): { id: string; name: string }[];
+  /** Cada vez que cambian las notas: las de cada pestaña, la más reciente primero. */
+  onTabNotes(byTab: Map<string, TabNote[]>): void;
 }
 
 /** La primera línea con texto es el título (sin los # de un título de Markdown). */
@@ -118,7 +140,7 @@ function noteMarkdown(n: Note, level = 2): string {
   return `${"#".repeat(level)} ${titleOf(n)}\n_${meta}_\n\n${body}\n`;
 }
 
-export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel {
+export function mountNotes(api: RollertermApi, host: NotesHost): NotesPanel {
   const aside = document.createElement("aside");
   aside.id = "notes";
   aside.innerHTML = `
@@ -135,6 +157,10 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
         <button class="notes-pending-filter" title="Solo las notas con tareas sin completar">Pendientes</button>
         <button class="notes-history-open" title="Ver todas las notas del cliente como un documento" hidden>Historial</button>
       </div>
+      <div class="notes-tab-filter" hidden>
+        <span class="notes-tab-filter-name"></span>
+        <button class="notes-tab-filter-clear" title="Ver las notas de todas las pestañas">×</button>
+      </div>
       <ol class="notes-list"></ol>
     </div>
     <div class="notes-view notes-edit-view" hidden>
@@ -148,6 +174,7 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
         <input class="notes-client" list="notes-clients" placeholder="Cliente" spellcheck="false" />
         <input class="notes-tags" placeholder="Etiquetas, separadas por coma" spellcheck="false" />
         <datalist id="notes-clients"></datalist>
+        <select class="notes-tab" title="Pestaña de terminal a la que pertenece la nota"></select>
       </div>
       <div class="notes-toolbar">
         <button data-fmt="h1" title="Título (⌘1)">H1</button>
@@ -208,6 +235,9 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
   const clientInput = $<HTMLInputElement>(".notes-client");
   const tagsInput = $<HTMLInputElement>(".notes-tags");
   const clientsList = $<HTMLDataListElement>("#notes-clients");
+  const tabSelect = $<HTMLSelectElement>(".notes-tab");
+  const tabFilterBar = $<HTMLDivElement>(".notes-tab-filter");
+  const tabFilterName = $<HTMLSpanElement>(".notes-tab-filter-name");
   const history = $<HTMLDivElement>(".notes-history");
   const historyTitle = $<HTMLElement>(".notes-history-title");
 
@@ -229,9 +259,32 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
   });
   /** Cliente elegido en el filtro de la lista (su clave); "" = todos, "-" = sin cliente. */
   let filterClient = "";
+  /** Pestaña de terminal elegida como filtro (su id); "" = todas. */
+  let filterTab = "";
+
+  /** El nombre actual de la pestaña de una nota; si se cerró, el último que tuvo. */
+  function tabLabel(id: string, fallback?: string): string {
+    const live = host.tabs().find((t) => t.id === id);
+    return live ? live.name : `${fallback || "Pestaña"} (cerrada)`;
+  }
+
+  /** Le avisa a la columna de pestañas cuántas notas tiene cada una. */
+  function emitTabNotes(source: Note[] = notes) {
+    const by = new Map<string, TabNote[]>();
+    for (const n of [...source].sort((a, b) => b.updatedAt - a.updatedAt)) {
+      if (!n.tabId || !n.text.trim()) continue;
+      const { done, total } = checks(n.text);
+      const item = { id: n.id, title: titleOf(n), pending: total - done };
+      const group = by.get(n.tabId);
+      if (group) group.push(item);
+      else by.set(n.tabId, [item]);
+    }
+    host.onTabNotes(by);
+  }
 
   async function load() {
     [notes, reminders] = await Promise.all([api.listNotes(), api.listReminders()]);
+    emitTabNotes();
     if (!historyView.hidden) renderHistory();
     else renderList();
   }
@@ -269,6 +322,8 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     clientFilter.hidden = !all.length;
     historyOpen.hidden = !filterClient || filterClient === "-";
     pendingFilter.classList.toggle("on", onlyPending);
+    tabFilterBar.hidden = !filterTab;
+    if (filterTab) tabFilterName.textContent = `❯ ${tabLabel(filterTab, notes.find((n) => n.tabId === filterTab)?.tabName)}`;
     clientsList.replaceChildren(
       ...all.map((c) => {
         const o = document.createElement("option");
@@ -286,10 +341,11 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
       const { done, total } = checks(n.text);
       if (done === total) return false;
     }
+    if (filterTab && n.tabId !== filterTab) return false;
     if (filterClient === "-" ? clientKey(n.client) : filterClient && clientKey(n.client) !== filterClient) return false;
     const q = search.value.trim().toLowerCase();
     if (!q) return true;
-    return [n.text, n.client ?? "", ...(n.tags ?? []).map((t) => `#${t}`)].some((s) => s.toLowerCase().includes(q));
+    return [n.text, n.client ?? "", n.tabId ? tabLabel(n.tabId, n.tabName) : "", ...(n.tags ?? []).map((t) => `#${t}`)].some((s) => s.toLowerCase().includes(q));
   }
 
   function chip(label: string, cls: string, onClick?: () => void): HTMLSpanElement {
@@ -307,10 +363,10 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
   function renderList() {
     renderFilters();
     list.innerHTML = "";
-    if (!notes.length) {
+    if (!notes.length || (filterTab && !notes.some((n) => n.tabId === filterTab))) {
       const empty = document.createElement("li");
       empty.className = "notes-empty";
-      empty.textContent = "Todavía no hay notas. Tocá «+ Nueva».";
+      empty.textContent = filterTab ? "Esta pestaña todavía no tiene notas. Tocá «+ Nueva»." : "Todavía no hay notas. Tocá «+ Nueva».";
       list.append(empty);
       return;
     }
@@ -352,9 +408,17 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
         r.title = next.text;
         meta.prepend(r);
       }
-      if (n.client || n.tags?.length) {
+      if (n.client || n.tags?.length || n.tabId) {
         const chips = document.createElement("div");
         chips.className = "notes-chips";
+        if (n.tabId) {
+          const c = chip(`❯ ${tabLabel(n.tabId, n.tabName)}`, "tab", () => {
+            filterTab = n.tabId!;
+            renderList();
+          });
+          c.title = "Ver las notas de esta pestaña";
+          chips.append(c);
+        }
         if (n.client)
           chips.append(
             chip(n.client, "client", () => {
@@ -394,6 +458,7 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     editor.commands.setContent(normalizeLegacy(n.text), { contentType: "markdown", emitUpdate: false });
     clientInput.value = n.client ?? "";
     tagsInput.value = (n.tags ?? []).join(", ");
+    renderTabSelect(n);
     saved.textContent = `Editada ${when(n.updatedAt)}`;
     renderFilters();
     listView.hidden = true;
@@ -403,6 +468,20 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     markActive();
     remForm.hidden = true;
     renderReminders();
+  }
+
+  /** El selector de pestaña del editor: las abiertas y, si la de la nota se cerró, esa también. */
+  function renderTabSelect(n: Note) {
+    const opt = (value: string, label: string) => {
+      const o = document.createElement("option");
+      o.value = value;
+      o.textContent = label;
+      return o;
+    };
+    const live = host.tabs();
+    tabSelect.replaceChildren(opt("", "Sin pestaña"), ...live.map((t) => opt(t.id, `❯ ${t.name}`)));
+    if (n.tabId && !live.some((t) => t.id === n.tabId)) tabSelect.append(opt(n.tabId, `❯ ${tabLabel(n.tabId, n.tabName)}`));
+    tabSelect.value = n.tabId ?? "";
   }
 
   // ---------- recordatorios de la nota ----------
@@ -708,6 +787,7 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     setLine(n, i, checked);
     n.updatedAt = Date.now();
     void api.saveNote(n);
+    emitTabNotes();
     renderHistory();
   }
 
@@ -760,6 +840,11 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     const n: Note = { id: crypto.randomUUID(), text: "", createdAt: now, updatedAt: now };
     // Con un cliente filtrado, la nota nueva ya es de ese cliente.
     if (filterClient && filterClient !== "-") n.client = clientName();
+    // Y con una pestaña filtrada, de esa pestaña.
+    if (filterTab) {
+      n.tabId = filterTab;
+      n.tabName = host.tabs().find((t) => t.id === filterTab)?.name;
+    }
     notes.push(n);
     edit(n);
   }
@@ -770,6 +855,7 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     clearTimeout(saveTimer);
     saveTimer = undefined;
     if (current.text.trim()) void api.saveNote(current);
+    emitTabNotes();
   }
 
   async function remove(n: Note, ask = true) {
@@ -778,6 +864,7 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     saveTimer = undefined;
     notes = notes.filter((x) => x.id !== n.id);
     await api.deleteNote(n.id);
+    emitTabNotes();
     if (current?.id === n.id) {
       current = null;
       editView.hidden = true;
@@ -793,6 +880,16 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     current.client = v ? (clients().find((c) => c.key === clientKey(v))?.name ?? v) : undefined;
     changed();
   });
+  tabSelect.addEventListener("change", () => {
+    if (!current) return;
+    current.tabId = tabSelect.value || undefined;
+    current.tabName = host.tabs().find((t) => t.id === current!.tabId)?.name;
+    changed();
+  });
+  tabFilterBar.querySelector("button")!.addEventListener("click", () => {
+    filterTab = "";
+    renderList();
+  });
   tagsInput.addEventListener("input", () => {
     if (!current) return;
     const tags = parseTags(tagsInput.value);
@@ -803,12 +900,15 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
   function changed() {
     if (!current) return;
     current.updatedAt = Date.now();
+    // Si la pestaña se renombró, la nota se lleva el nombre nuevo.
+    if (current.tabId) current.tabName = host.tabs().find((t) => t.id === current!.tabId)?.name ?? current.tabName;
     saved.textContent = "Guardando…";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       saveTimer = undefined;
       if (!current) return;
       void api.saveNote(current).then(() => (saved.textContent = "Guardado"));
+      emitTabNotes();
     }, SAVE_DELAY_MS);
   }
 
@@ -872,31 +972,52 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     },
     toggle() {
       if (open) panel.close();
-      else {
-        open = true;
-        aside.classList.add("open");
-        document.body.classList.add("dock-notes");
-        document.getElementById("toggle-notes")?.classList.add("on");
-        void load().then(() => {
+      else
+        void openPanel().then(() => {
           if (current) editor.commands.focus();
           else if (!historyView.hidden) history.focus();
           else $<HTMLButtonElement>(".notes-new").focus();
         });
-      }
     },
     close() {
       if (!open) return;
       if (current) showList();
       open = false;
+      filterTab = "";
       aside.classList.remove("open");
       document.body.classList.remove("dock-notes");
       document.getElementById("toggle-notes")?.classList.remove("on");
-      onClose();
+      host.onClose();
+    },
+    openNote,
+    async showTab(tabId) {
+      if (current || !historyView.hidden) showList();
+      if (!open) await openPanel();
+      filterTab = tabId;
+      filterClient = "";
+      search.value = "";
+      onlyPending = false;
+      renderList();
+      $<HTMLButtonElement>(".notes-new").focus();
+    },
+    async newForTab(tabId) {
+      await panel.showTab(tabId);
+      create();
     },
   };
+  /** Muestra el panel y espera a tener las notas al día. */
+  function openPanel(): Promise<void> {
+    open = true;
+    aside.classList.add("open");
+    document.body.classList.add("dock-notes");
+    document.getElementById("toggle-notes")?.classList.add("on");
+    return load();
+  }
   // Una nota creada por el asistente aparece sin tener que cerrar y abrir el panel.
   api.onNotesChanged(() => {
     if (open && !current) void load();
+    // Con el panel cerrado (o una nota a medio editar) solo se actualizan los contadores.
+    else void api.listNotes().then((all) => (open ? emitTabNotes(all) : ((notes = all), emitTabNotes())));
   });
   api.onRemindersChanged(() => {
     void api.listReminders().then((list) => {
@@ -916,13 +1037,17 @@ export function mountNotes(api: RollertermApi, onClose: () => void): NotesPanel 
     });
   });
   async function openNote(id: string) {
-    if (!open) panel.toggle();
-    [notes, reminders] = await Promise.all([api.listNotes(), api.listReminders()]);
-    const n = notes.find((x) => x.id === id);
-    if (!n) return;
     if (current) showList();
-    edit(n);
+    if (open) await load();
+    else await openPanel();
+    const n = notes.find((x) => x.id === id);
+    if (n) edit(n);
   }
+  // Los contadores de las pestañas no esperan a que se abra el panel.
+  void api.listNotes().then((all) => {
+    if (!open) notes = all;
+    emitTabNotes(all);
+  });
   // Al salir de la app no se pierde lo último que se tipeó.
   window.addEventListener("beforeunload", flush);
   return panel;

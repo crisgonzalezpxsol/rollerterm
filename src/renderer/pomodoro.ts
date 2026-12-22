@@ -2,6 +2,7 @@
 // La gracia es un minuto para acomodarse antes de volver a trabajar. Un clic abre un menú
 // para pausar, saltar directo a una fase o reiniciar; ⌘⇧P pausa/continúa sin abrirlo.
 import type { PomodoroSound } from "../shared/types";
+import { ICON } from "./icons";
 import { isMuted, notify } from "./notify";
 import { bell, tick as tickSound } from "./sound";
 
@@ -52,7 +53,7 @@ export function mountPomodoro(root: HTMLElement, sound: () => PomodoroSound): Po
     root.dataset.phase = phase ?? "idle";
     root.classList.toggle("paused", phase !== null && !running());
     if (phase === null) {
-      display.textContent = "🍅 Pomodoro";
+      display.innerHTML = `${ICON.tomato}Pomodoro`;
       return;
     }
     const ms = running() ? Math.max(0, endsAt - Date.now()) : remaining;
@@ -63,7 +64,7 @@ export function mountPomodoro(root: HTMLElement, sound: () => PomodoroSound): Po
       if (ticking && !isMuted()) tickSound(secs % 2 === 0 ? "tic" : "tac", volume);
     }
     const mmss = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
-    display.textContent = `${running() ? "" : "⏸ "}${PHASES[phase].label} ${mmss}`;
+    display.innerHTML = `${running() ? "" : ICON.pause}${PHASES[phase].label} ${mmss}`;
   }
 
   // ---------- menú ----------
