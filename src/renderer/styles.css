@@ -159,6 +159,12 @@ body.resizing-dock { cursor: col-resize; user-select: none; }
 /* Claude Code: ✳ que late mientras trabaja; al terminar, la pestaña se destaca hasta que la mirás. */
 .tab-claude { display: none; flex-shrink: 0; align-self: center; padding: 0 6px; border-radius: 8px; font-size: 10px; font-weight: 700; line-height: 16px; white-space: nowrap; color: #d97757; }
 .tab[data-claude] .tab-claude { display: inline-block; }
+/* Notas asociadas a la pestaña: la hojita y cuántas; ámbar si hay tareas sin hacer. */
+.tab-notes { display: inline-flex; flex-shrink: 0; align-items: center; gap: 3px; padding: 0 6px 0 5px; border-radius: 8px; background: #ffffff12; color: var(--text-muted); font-size: 10px; font-weight: 600; line-height: 16px; cursor: pointer; }
+.tab-notes[hidden] { display: none; }
+.tab-notes .icon { width: 11px; height: 11px; }
+.tab-notes:hover { filter: brightness(1.3); color: var(--text); }
+.tab-notes.pending { background: #e0a84f2e; color: #f0c47a; }
 .tab[data-claude="busy"] .tab-claude { animation: claude-busy 1.6s ease-in-out infinite; }
 .tab[data-claude="done"] { background: #d977571f; box-shadow: inset 0 0 0 1px #d9775766; }
 .tab[data-claude="done"] .label { color: var(--text); font-weight: 600; }
@@ -408,7 +414,7 @@ body.resizing-dock { cursor: col-resize; user-select: none; }
   font-variant-numeric: tabular-nums;
 }
 #pomodoro button:hover { background: #ffffff1a; }
-.pomo-display { padding: 0 8px; }
+.pomo-display { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; }
 #pomodoro { position: relative; }
 .pomo-menu {
   position: absolute;
@@ -653,8 +659,14 @@ pre.detail[hidden] { display: none; }
   border-radius: 5px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
 }
+/* Íconos SVG propios (icons.ts): un solo color, el del botón. */
+.icon { display: block; flex-shrink: 0; }
 #open-settings:hover, #toggle-notes:hover, #toggle-notes.on, #toggle-mute:hover { background: #ffffff1a; color: var(--text); }
 
 /* Botón del asistente: una píldora con nombre, borde RGB que corre mientras responde y un
@@ -695,7 +707,7 @@ pre.detail[hidden] { display: none; }
 @keyframes ta-spin { to { transform: rotate(360deg); } }
 .ta-dot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 2px var(--bar), 0 0 8px var(--alert); }
 .ta-dot[hidden] { display: none; }
-#toggle-mute.on { background: #e0675a33; }
+#toggle-mute.on { background: #e0675a33; color: #e0675a; }
 
 #settings {
   width: min(460px, calc(100vw - 32px));
@@ -1002,7 +1014,7 @@ pre.detail[hidden] { display: none; }
 .notes-progress { margin-right: 6px; padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-soft); font-size: 10px; }
 .notes-progress.complete { background: #5ab37a33; color: #8fd4a8; }
 .notes-filters, .notes-meta { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line)6; flex-shrink: 0; }
-.notes-filters input, .notes-filters select, .notes-meta input {
+.notes-filters input, .notes-filters select, .notes-meta input, .notes-meta select {
   min-width: 0;
   height: 26px;
   padding: 0 8px;
@@ -1013,7 +1025,14 @@ pre.detail[hidden] { display: none; }
   font: 12px -apple-system, BlinkMacSystemFont, sans-serif;
   outline: none;
 }
-.notes-filters input:focus, .notes-filters select:focus, .notes-meta input:focus { border-color: var(--accent); }
+.notes-filters input:focus, .notes-filters select:focus, .notes-meta input:focus, .notes-meta select:focus { border-color: var(--accent); }
+.notes-meta { flex-wrap: wrap; }
+.notes-tab { flex: 1 1 100%; }
+.notes-tab-filter { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--line)6; flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--accent-soft); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.notes-tab-filter[hidden] { display: none; }
+.notes-tab-filter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notes-tab-filter button { border: 0; background: transparent; color: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
+.notes-tab-filter button:hover { color: var(--text); }
 .notes-search { flex: 1; }
 .notes-client-filter { max-width: 150px; }
 .notes-filters select[hidden], .notes-filters button[hidden], .notes-toolbar[hidden] { display: none; }
@@ -1049,6 +1068,7 @@ pre.detail[hidden] { display: none; }
 .notes-chip { padding: 0 7px; border-radius: 8px; font-size: 10.5px; line-height: 17px; cursor: pointer; }
 .notes-chip.client { background: #5ab3a833; color: #8fd4cb; font-weight: 600; }
 .notes-chip.tag { background: #ffffff12; color: var(--text-muted); }
+.notes-chip.tab { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-soft); font-weight: 600; }
 .notes-chip:hover { filter: brightness(1.3); }
 .notes-md .md-h1 { margin-top: 10px; font-size: 17px; }
 .notes-md .md-h2 { margin-top: 10px; padding-bottom: 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; }

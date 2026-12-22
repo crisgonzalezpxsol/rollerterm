@@ -453,6 +453,10 @@ export interface Note {
   /** De qué cliente es (agencia, hotel…): agrupa las notas en su historial. */
   client?: string;
   tags?: string[];
+  /** Pestaña de terminal a la que está asociada (el id de SavedTab). */
+  tabId?: string;
+  /** Nombre de esa pestaña la última vez que se guardó, por si después se cierra. */
+  tabName?: string;
   createdAt: number;
   updatedAt: number;
 }
