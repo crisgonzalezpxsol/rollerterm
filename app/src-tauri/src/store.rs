@@ -153,7 +153,7 @@ pub fn panel_visible(app: &tauri::AppHandle, key: &str) -> bool {
 
 fn defaults() -> Value {
     json!({
-        "browser": { "appPath": null, "profile": null },
+        "browser": { "appPath": null, "profile": null, "ask": false },
         "pomodoro": { "ticking": true, "bell": true, "volume": 0.6 },
         "railway": { "enabled": true, "projects": null },
         "tickets": { "enabled": true, "server": null },

@@ -238,7 +238,9 @@ Con ⚙ o `⌘,`. Los cambios se guardan al instante en
 - **Navegador:** con cuál se abren «Unirme», los correos y los links de la terminal. Por defecto,
   el del sistema. En Chrome, Brave, Edge y otros basados en Chromium también se elige el **perfil**
   (por ejemplo, el de la cuenta del trabajo, para que Meet y Gmail abran con esa cuenta). **Probar**
-  abre Google Calendar con lo elegido.
+  abre Google Calendar con lo elegido. Con **Preguntar con cuál abrir cada link**, cada clic en un
+  link muestra un menú con los navegadores instalados (y sus perfiles) para elegir en el momento;
+  el menú también deja copiar el link.
 - **Pomodoro:** tictac sí/no, timbre sí/no y volumen.
 - **Asistente:** modelo (Sonnet, Opus o Haiku).
 - **Tickets:** mostrar u ocultar el panel y qué servidor MCP usar.

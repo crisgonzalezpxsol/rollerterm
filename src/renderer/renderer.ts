@@ -8,6 +8,7 @@ import { mountAgenda } from "./agenda";
 import { mountAssistant } from "./assistant";
 import { showContextMenu, type MenuItem } from "./context-menu";
 import { mountTicketView } from "./ticket-view";
+import { mountLinks } from "./links";
 import { mountMail } from "./mail";
 import { mountMarkdownView } from "./md-view";
 import { mountNotes, type TabNote } from "./notes";
@@ -151,6 +152,7 @@ async function togglePanel(key: PanelKey) {
   applySettings(await api.setSettings({ panels }));
 }
 api.getSettings().then(applySettings);
+mountLinks(api, () => settings);
 async function toggleMute() {
   if (settings) applySettings(await api.setSettings({ muted: !settings.muted }));
 }

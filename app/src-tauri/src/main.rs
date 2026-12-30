@@ -4,6 +4,7 @@
 
 mod assistant;
 mod bridge;
+mod browsers;
 mod calendar;
 mod claude_runner;
 mod config_io;
@@ -94,12 +95,12 @@ async fn markdown_open(app: tauri::AppHandle, path: Option<String>, cwd: Option<
     Ok(Some(serde_json::json!({ "path": file.to_string_lossy(), "name": name, "text": text })))
 }
 
-/// Abre un link http(s) con el navegador del sistema (los de la terminal, Unirme, correos…).
+/// Abre un link http(s) (los de la terminal, Unirme, correos…) con el navegador configurado o,
+/// si viene `browser`, con ese (cuando se elige en el momento).
 #[tauri::command]
-fn open_url(url: String) {
-    if url.starts_with("http://") || url.starts_with("https://") {
-        crate::util::open_external(&url);
-    }
+async fn open_url(app: tauri::AppHandle, url: String, browser: Option<Value>) {
+    let choice = browser.unwrap_or_else(|| app.state::<Store>().settings()["browser"].clone());
+    browsers::open(&url, &choice);
 }
 
 /// Errores de la ventana a la consola (en WebKitGTK no hay devtools en release).
@@ -178,10 +179,10 @@ fn settings_set(app: tauri::AppHandle, patch: Map<String, Value>) -> Result<Valu
     Ok(next)
 }
 
-/// Navegadores para abrir los links: en Linux se usa siempre el predeterminado (xdg-open).
+/// Navegadores instalados para abrir los links (vacío en Linux: ahí va siempre el predeterminado).
 #[tauri::command]
-fn list_browsers() -> Vec<Value> {
-    vec![]
+async fn list_browsers() -> Vec<Value> {
+    browsers::list()
 }
 
 // ---------- tickets, Railway y uso de Claude ----------

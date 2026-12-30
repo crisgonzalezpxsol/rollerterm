@@ -88,6 +88,8 @@ export interface RollertermApi {
   listBrowsers(): Promise<BrowserInfo[]>;
   /** Abre una página de prueba con el navegador configurado. */
   testBrowser(): void;
+  /** Abre un link http(s): con el navegador configurado o, si viene `browser`, con ese. */
+  openUrl(url: string, browser?: Pick<BrowserChoice, "appPath" | "profile">): void;
   getProd(): Promise<ProdState>;
   refreshProd(): void;
   onProd(cb: (state: ProdState) => void): void;
@@ -221,6 +223,8 @@ export interface BrowserChoice {
   appPath: string | null;
   /** Carpeta del perfil en navegadores basados en Chromium ("Default", "Profile 1"); null = el último usado. */
   profile: string | null;
+  /** Preguntar en cada link con cuál abrirlo, en vez de usar siempre el de arriba. */
+  ask: boolean;
 }
 
 export interface PomodoroSound {

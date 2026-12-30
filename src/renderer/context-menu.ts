@@ -43,7 +43,9 @@ export function showContextMenu(e: MouseEvent, items: MenuItem[]): void {
       menu.append(b);
     }
   }
-  document.body.append(menu);
+  // Dentro de un diálogo modal (el visor de Markdown, un ticket) tiene que ir adentro: lo de
+  // afuera queda tapado e inerte.
+  (document.querySelector("dialog:modal") ?? document.body).append(menu);
   current = menu;
   // Que no se salga de la ventana.
   const { width, height } = menu.getBoundingClientRect();

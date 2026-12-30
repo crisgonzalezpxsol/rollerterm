@@ -63,6 +63,7 @@ const api: RollertermApi = {
   setSettings: (patch) => invoke("settings_set", { patch }).then(syncPanelChecks),
   listBrowsers: () => invoke("list_browsers"),
   testBrowser: () => void invoke("open_url", { url: "https://calendar.google.com" }),
+  openUrl: (url, browser) => void invoke("open_url", { url, browser: browser ?? null }),
   exportConfig: (ui) => invoke("config_export", { ui }),
   importConfig: () => invoke("config_import"),
 
@@ -163,9 +164,10 @@ if (!("speechSynthesis" in window)) {
   });
 }
 
-// Los links (terminal, Unirme, correos) se abren en el navegador del sistema, nunca en la app.
+// Los links (terminal, Unirme, correos) se abren en un navegador, nunca en la app. La interfaz
+// reemplaza esto al arrancar (src/renderer/links.ts) para poder preguntar con cuál.
 window.open = ((url?: string | URL) => {
-  if (url) void invoke("open_url", { url: String(url) });
+  if (url) api.openUrl(String(url));
   return null;
 }) as typeof window.open;
 

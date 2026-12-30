@@ -34,6 +34,7 @@ export function mountSettings(
       <p class="settings-help">Con cuál se abren «Unirme», los correos y los links de la terminal.</p>
       <label>Navegador <select class="browser-select" autofocus></select></label>
       <label class="profile-row" hidden>Perfil <select class="profile-select"></select></label>
+      <label class="check browser-ask-row"><input type="checkbox" class="browser-ask" /> Preguntar con cuál abrir cada link</label>
       <div class="settings-actions">
         <button class="browser-test">Probar</button>
         <span class="settings-saved" hidden>Guardado</span>
@@ -110,6 +111,7 @@ export function mountSettings(
   const browserSel = $<HTMLSelectElement>(".browser-select");
   const profileRow = $<HTMLLabelElement>(".profile-row");
   const profileSel = $<HTMLSelectElement>(".profile-select");
+  const browserAsk = $<HTMLInputElement>(".browser-ask");
   const saved = $<HTMLSpanElement>(".settings-saved");
   const tickingBox = $<HTMLInputElement>(".pomo-ticking");
   const bellBox = $<HTMLInputElement>(".pomo-bell");
@@ -174,6 +176,9 @@ export function mountSettings(
     profileRow.hidden = profiles.length === 0;
     profileSel.replaceChildren(option("", "El último que usaste"), ...profiles.map((p) => option(p.dir, p.label)));
     profileSel.value = profiles.some((p) => p.dir === profile) ? (profile as string) : "";
+    browserAsk.checked = settings.browser.ask;
+    // Sin navegadores detectados (Linux) no hay entre qué elegir.
+    $<HTMLLabelElement>(".browser-ask-row").hidden = browsers.length === 0 && !settings.browser.ask;
 
     for (const btn of themeChoices.querySelectorAll<HTMLButtonElement>(".theme-choice")) {
       btn.setAttribute("aria-checked", String(btn.dataset.theme === (settings.theme ?? "default")));
@@ -249,11 +254,12 @@ export function mountSettings(
 
   browserSel.addEventListener("change", () => {
     // Cambiar de navegador descarta el perfil: los perfiles son de cada navegador.
-    void save({ browser: { appPath: browserSel.value || null, profile: null } });
+    void save({ browser: { ...settings!.browser, appPath: browserSel.value || null, profile: null } });
   });
   profileSel.addEventListener("change", () => {
-    void save({ browser: { appPath: settings!.browser.appPath, profile: profileSel.value || null } });
+    void save({ browser: { ...settings!.browser, profile: profileSel.value || null } });
   });
+  browserAsk.addEventListener("change", () => void save({ browser: { ...settings!.browser, ask: browserAsk.checked } }));
   $<HTMLButtonElement>(".browser-test").addEventListener("click", () => api.testBrowser());
 
   // Mientras se arrastra se ve el cambio en vivo; se guarda al soltar.
