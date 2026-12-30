@@ -287,5 +287,6 @@ app/frontend/   tauri-api.ts implementa window.rollerterm sobre los comandos de 
 src/renderer/   la ventana: agenda, correo, tickets, notas, pomodoro, barra de pestañas y una terminal
                 xterm por pestaña
 src/shared/     tipos compartidos (Session, CalendarState, MailState, MenuCommand, RollertermApi)
-assets/         logo.svg (fuente), icon.png e icon.icns (ícono de la app)
+assets/         logo.svg (fuente), icon.png e icon.icns (ícono de la app: el logo
+                reducido a 824 px dentro del lienzo de 1024, la grilla de macOS)
 ```
